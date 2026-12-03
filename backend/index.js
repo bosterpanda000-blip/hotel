@@ -6,8 +6,8 @@ import { Room, Reservation } from './model.js';
 import authRouter ,{requireAuth}from './auth.js';
 const app = express();
  app.use(cors({origin:[
-  'http://localhost:5173',
-  'http://hotel-cyan-nine.vercel.app',
+  'https://localhost:5173',
+  'https://hotel-cyan-nine.vercel.app',
  ],
      credentials:true
 }));
