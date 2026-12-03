@@ -1,0 +1,34 @@
+const KEY = 'token';
+ export const getToken = () => localStorage.getItem(KEY);
+export const setToken =(t )=> (t ? localStorage.setItem(KEY, t) : localStorage.removeItem(KEY));
+export const clearToken = () => localStorage.removeItem(KEY);
+let unauthorizedHandler = null;
+export const setUnauthorizedHandler = (fn) => { unauthorizedHandler = fn; };
+const BASE = import.meta.env.VITE_API_URL || '/api';
+
+async function req(path, { method = 'GET', body } = {}) {
+  const res = await fetch(BASE + path, {
+    method,
+    headers:
+     {'Content-Type':'application/json',...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {})},
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && unauthorizedHandler) unauthorizedHandler();
+  if (!res.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
+  return data;
+}
+
+export const api = {
+    signup: data => req('/auth/signup', { method: 'POST', body: data }),
+    signin: (email, password) => req('/auth/signin', { method: 'POST', body: { email, password } }),
+    me: () => req('/auth/me'),
+  rooms: () => req('/rooms'),
+  setHousekeeping: (no, hk) => req(`/rooms/${no}`, { method: 'PATCH', body: { hk } }),
+  reservations: () => req('/reservations'),
+  available: (checkIn, checkOut) => req(`/available?checkIn=${checkIn}&checkOut=${checkOut}`),
+  book: data => req('/reservations', { method: 'POST', body: data }),
+  setStatus: (id, status) => req(`/reservations/${id}/status`, { method: 'PATCH', body: { status } }),
+  bill: id => req(`/reservations/${id}/bill`),
+  stats: () => req('/stats')
+};

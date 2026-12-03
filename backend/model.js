@@ -1,0 +1,56 @@
+import { Schema, model } from 'mongoose';
+const Room = model('Room', new Schema({
+  no: { type: Number, 
+    unique: true, 
+    required: true },
+
+  type: { type: String,
+     required: true },
+  rate: { type: Number, 
+    required: true },
+  hk:
+   { type: String, enum: ['clean', 'dirty', 'maintenance'],
+     default: 'clean' }
+}));
+
+const Reservation = model('Reservation', new Schema({
+  guest: { type: String,
+     required: true,
+      trim: true },
+
+  phone: { type: String,
+     default: '' },
+
+  room: { type: Number, 
+    required: true },
+
+  checkIn: { type: String, 
+        required: true },   // YYYY-MM-DD
+
+  checkOut: { type: String,
+     required: true },
+
+  status: { type: String,
+     enum: ['Reserved', 'In-house', 'Checked-out', 'Cancelled'],
+      default: 'Reserved' }
+}, { timestamps: true }));
+
+const User = model('User', new Schema({
+  name: { type: String, 
+    required: true,
+     trim: true },
+
+  email: { type: String,
+     required: true,
+      unique: true,
+       lowercase: true,
+        trim: true },
+
+  password: { type: String,
+     required: true },  
+       // bcrypt hash, never the plain password
+  role: { type: String,
+     enum: ['admin', 'staff'],
+      default: 'staff' }
+}, { timestamps: true }));
+export { Room, Reservation, User };
