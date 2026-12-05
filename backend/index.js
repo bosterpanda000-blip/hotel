@@ -5,7 +5,7 @@ import mongoose from 'mongoose';
 import { Room, Reservation } from './model.js';
 import authRouter, { requireAuth } from './auth.js';
 import hotelRouter from './hotel.js';
-import { TAX, HOURLY, SERVICES, DEFAULT_IN, DEFAULT_OUT, dt, hourlyOf, stayCost } from './pricing.js';
+import { TAX, HOURLY, SERVICES, DEFAULT_IN, DEFAULT_OUT, dt, hourlyOf, stayCost } from './Pricing.js';
 
 const app = express();
 app.use(cors({
