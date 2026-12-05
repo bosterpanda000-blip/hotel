@@ -1,0 +1,65 @@
+/* Styles for the 9 requirement pages.  */
+.muted { color: var(--muted); }
+.num { text-align: right; white-space: nowrap; }
+.plain-list { margin: 0 0 14px; padding-left: 18px; display: grid; gap: 8px; }
+.steps { margin: 8px 0 14px; padding-left: 22px; display: grid; gap: 8px; }
+.pms-note { background: var(--paper); border-left: 4px solid var(--saffron); padding: 10px 14px; border-radius: 4px; margin: 0; }
+.nav-row { display: flex; justify-content: space-between; margin-top: 16px; }
+.panel h3 { margin: 14px 0 4px; font-size: 1rem; }
+.panel .muted { margin: 4px 0 0; }
+.pick-label { display: grid; gap: 4px; font-weight: 600; font-size: .85rem; }
+.pick-label select, .pick-label input, .mini-form select, .mini-form input, .mini-form textarea {
+  border: 1px solid var(--line); background: #fff; padding: 9px 12px; border-radius: 6px; min-width: 240px; font-weight: 400; }
+
+/* org chart */
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree ul { margin-left: 16px; padding-left: 22px; border-left: 2px solid var(--line); }
+.tree li { position: relative; padding: 6px 0; }
+.tree ul > li::before { content: ''; position: absolute; left: -22px; top: 21px; width: 18px; border-top: 2px solid var(--line); }
+.org-box { display: inline-block; background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--saffron); border-radius: 6px; padding: 6px 12px; font-weight: 600; }
+
+/* folio */
+.totals { margin: 14px 0 0; }
+.totals div { display: flex; justify-content: space-between; padding: 5px 0; }
+.totals dt, .totals dd { margin: 0; }
+.totals .grand { border-top: 2px solid var(--ink); font-family: var(--display); font-weight: 800; font-size: 1.2rem; margin-top: 4px; padding-top: 8px; }
+.seq { list-style: none; margin: 8px 0 16px; padding: 0; display: grid; gap: 10px; }
+.seq li { border-left: 4px solid var(--line); padding: 4px 0 4px 12px; }
+.seq li.done { border-left-color: var(--jade); }
+.seq label { display: flex; gap: 8px; align-items: center; }
+.mini-form { display: grid; gap: 10px; margin-top: 18px; }
+.mini-form.wide { margin-top: 0; }
+.mini-form textarea { min-height: 70px; width: 100%; font: inherit; }
+.mini-form input, .mini-form select { width: 100%; }
+.mini-form fieldset { border: 1px solid var(--line); border-radius: 6px; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.check { display: inline-flex; gap: 6px; align-items: center; font-weight: 400; }
+.mini-form .btn { justify-self: start; }
+
+/* google form */
+.form-frame { padding: 0; overflow: hidden; }
+.form-frame iframe { width: 100%; height: 780px; border: 0; display: block; }
+
+/* sidebar with 13 links + user box */
+.side { display: flex; flex-direction: column; overflow-y: auto; }
+.side nav { margin-bottom: 20px; }
+.nav-label { margin: 14px 14px 4px; font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; color: #8fb0b8; }
+.side-user { position: static; margin-top: auto; }
+
+/* booking form (dates + times + services) */
+.booking-form { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; align-items: end; }
+.booking-form label { display: grid; gap: 4px; font-weight: 600; font-size: .85rem; }
+.booking-form input:not([type="checkbox"]), .booking-form textarea { width: 100%; min-width: 0; font: inherit; font-weight: 400; border: 1px solid var(--line); background: #fff; padding: 9px 12px; border-radius: 6px; }
+.booking-form .span4 { grid-column: 1 / -1; }
+.booking-form fieldset.services { border: 1px solid var(--line); border-radius: 6px; display: flex; flex-wrap: wrap; gap: 8px 22px; }
+.booking-form .check { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; font-weight: 500; }
+.booking-form .check small { display: inline; }
+@media (max-width: 900px) { .booking-form { grid-template-columns: 1fr 1fr; } }
+
+/* room statuses: Vacant / Dirty / Checked in (others already exist in App.css) */
+.chip-vacant { background: #d3eee4; color: #145a43; }
+.chip-dirty { background: #f4d9d4; color: #832e24; }
+.chip-checked-in { background: #fde3a7; color: #6b4600; }
+.state-vacant { border-color: var(--jade); }
+.state-dirty, .state-checked-out { border-color: var(--brick); }
+.state-checked-in { border-color: var(--saffron); border-width: 2px; }
+.state-out-of-order .tag-photo { filter: grayscale(1) brightness(.8); }

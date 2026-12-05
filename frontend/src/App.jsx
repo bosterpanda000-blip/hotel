@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './api.js';
 import { useAuth } from './auth.jsx';
 import SignIn from './Components/SignIn.jsx';
@@ -8,14 +8,42 @@ import Rooms from './Components/Rooms.jsx';
 import Reservations from './Components/Reservations.jsx';
 import Booking from './Components/Booking.jsx';
 import BillModal from './Components/BillModal.jsx';
+// requirement pages
+import HotelProfile from './Components/HotelProfile.jsx';
+import FrontOffice from './Components/FrontOffice.jsx';
+import GuestJourney from './Components/GuestJourney.jsx';
+import ReservationForm from './Components/ReservationForm.jsx';
+import PmsStatus from './Components/PmsStatus.jsx';
+import GuestFolio from './Components/GuestFolio.jsx';
+import NightAudit from './Components/NightAudit.jsx';
+import RoomTariff from './Components/RoomTariff.jsx';
+import CrisisChallenge from './Components/CrisisChallenge.jsx';
 import './App.css';
+import './Pages.css';
 
-const NAV = [
-  ['dashboard', 'Today'],
-  ['rooms', 'Rooms'],
-  ['reservations', 'Reservations'],
-  ['book', 'New booking']
+// [id, label, component] — grouped for the sidebar
+const GROUPS = [
+  ['Front desk', [
+    ['dashboard', 'Today', Dashboard],
+    ['rooms', 'Rooms', Rooms],
+    ['reservations', 'Reservations', Reservations],
+    ['book', 'New booking', Booking]
+  ]],
+  ['Hotel', [
+    ['home', 'Home / Profile', HotelProfile],
+    ['frontoffice', 'Front Office', FrontOffice],
+    ['journey', 'Guest Journey', GuestJourney],
+    ['resform', 'Reservation Form', ReservationForm]
+  ]],
+  ['Operations', [
+    ['pms', 'PMS & Room Status', PmsStatus],
+    ['folio', 'Guest Folio', GuestFolio],
+    ['audit', 'Night Audit', NightAudit],
+    ['tariff', 'Tariff & Rates', RoomTariff],
+    ['crisis', 'Crisis Challenge', CrisisChallenge]
+  ]]
 ];
+const VIEWS = Object.fromEntries(GROUPS.flatMap(([, items]) => items).map(([id, , C]) => [id, C]));
 
 export default function App() {
   const [view, setView] = useState('dashboard');
@@ -25,46 +53,61 @@ export default function App() {
   const [offline, setOffline] = useState(false);
   const [toast, setToast] = useState(null);
   const [billId, setBillId] = useState(null);
- const{user}= useAuth();
- const [authView, setAuthView] = useState('signin');
+  const { user, loading, signout } = useAuth();
+  const [authView, setAuthView] = useState('signin');
+  const timer = useRef();
 
- 
   const reload = useCallback(async () => {
     try {
       const [r, res, s] = await Promise.all([api.rooms(), api.reservations(), api.stats()]);
-      console.log('API result:', r, res, s)
-     setRooms(Array.isArray(r) ? r : (r.rooms??r.data??[])); 
-     setReservations(Array.isArray(res) ? res : (res.reservations??res.data??[]));
+      setRooms(Array.isArray(r) ? r : (r.rooms ?? r.data ?? []));
+      setReservations(Array.isArray(res) ? res : (res.reservations ?? res.data ?? []));
       setStats(s);
-       setOffline(false);
+      setOffline(false);
     } catch (e) {
       setOffline(true);
       console.error('API error:', e);
     }
-    
   }, []);
 
-  useEffect(() => { reload(); }, [reload]); 
- if (!user) {
-    return authView === 'signin' ? <SignIn goSignUp={() => setAuthView('signup')} /> : <SignUp goSignIn={() => setAuthView('signin')} />;
+  // load data once the user is signed in (and again after a new sign-in)
+  useEffect(() => { if (user) reload(); }, [user, reload]);
+
+  if (loading) return <p className="splash">Loading…</p>;
+  if (!user) {
+    return authView === 'signin'
+      ? <SignIn goSignUp={() => setAuthView('signup')} />
+      : <SignUp goSignIn={() => setAuthView('signin')} />;
   }
+
   const notify = (msg, isError = false) => {
     setToast({ msg, isError });
-    clearTimeout(notify.t);
-    notify.t = setTimeout(() => setToast(null), 3500);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setToast(null), 3500);
   };
 
   const shared = { rooms, reservations, stats, reload, notify, go: setView, openBill: setBillId };
+  const View = VIEWS[view];
 
   return (
     <div className="shell">
       <aside className="side">
         <div className="brand"><span className="brand-mark" aria-hidden="true" /><b>Pearl Continental Hotel</b><small>Front desk</small></div>
         <nav>
-          {NAV.map(([id, label]) => (
-            <button key={id} className={view === id ? 'on' : ''} onClick={() => setView(id)}>{label}</button>
+          {GROUPS.map(([label, items]) => (
+            <div key={label} style={{ display: 'contents' }}>
+              <span className="nav-label">{label}</span>
+              {items.map(([id, name]) => (
+                <button key={id} className={view === id ? 'on' : ''} onClick={() => setView(id)}>{name}</button>
+              ))}
+            </div>
           ))}
         </nav>
+        <div className="side-user">
+          <b>{user.name}</b>
+          <small>{user.role}</small>
+          <button className="link" onClick={signout}>Sign out</button>
+        </div>
       </aside>
 
       <main className="main">
@@ -73,10 +116,7 @@ export default function App() {
             Can’t reach the server. Start the backend (<code>node index.js</code>) and make sure MongoDB is running, then <button className="link" onClick={reload}>try again</button>.
           </div>
         )}
-        {view === 'dashboard' && <Dashboard {...shared} />}
-        {view === 'rooms' && <Rooms {...shared} />}
-        {view === 'reservations' && <Reservations {...shared} />}
-        {view === 'book' && <Booking {...shared} />}
+        <View {...shared} />
       </main>
 
       {billId && <BillModal id={billId} close={() => setBillId(null)} />}

@@ -3,27 +3,43 @@ import express from 'express';
 import cors from 'cors';
 import mongoose from 'mongoose';
 import { Room, Reservation } from './model.js';
-import authRouter ,{requireAuth}from './auth.js';
+import authRouter, { requireAuth } from './auth.js';
+import hotelRouter from './hotel.js';
+import { TAX, HOURLY, SERVICES, DEFAULT_IN, DEFAULT_OUT, dt, hourlyOf, stayCost } from './pricing.js';
+
 const app = express();
- app.use(cors({origin:[
-  'https://localhost:5173',
-  'https://hotel-cyan-nine.vercel.app',
- ],
-     credentials:true
+app.use(cors({
+  origin: ['http://localhost:5173', 'https://hotel-cyan-nine.vercel.app'],
+  credentials: true
 }));
-  app.use(express.json());
-  app.use('/api/auth', authRouter);
-  app.use('/api', requireAuth);  // protects all routes below
+app.use(express.json());
+app.use('/api/auth', authRouter);
+app.use('/api', requireAuth);   // protects all routes below
+app.use('/api', hotelRouter);   // folio, night audit, tariff, incidents
 
 const LIVE = ['Reserved', 'In-house'];
-const TAX = 0.16;
-const nights = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5);
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const today = () => new Date().toLocaleDateString('en-CA');
 const fail = (m, status = 400) => Object.assign(new Error(m), { status });
 const h = fn => (q, s) => fn(q, s).catch(e => s.status(e.status || 500).json({ error: e.message }));
-// Half-open interval overlap: existing [in,out) conflicts with [a,b) when in < b and a < out
-const conflict = (room, a, b, skip) => Reservation.findOne({ room, status: { $in: LIVE }, checkIn: { $lt: b }, checkOut: { $gt: a }, ...(skip && { _id: { $ne: skip } }) });
 
+// Reads + validates dates AND times: check-out moment must be after check-in moment.
+function readStay(b) {
+  const checkInTime = b.checkInTime || DEFAULT_IN, checkOutTime = b.checkOutTime || DEFAULT_OUT;
+  if (!b.checkIn || !b.checkOut) throw fail('Check-out must be after check-in.');
+  if (!TIME.test(checkInTime) || !TIME.test(checkOutTime)) throw fail('Enter valid check-in and check-out times.');
+  if (dt(b.checkOut, checkOutTime) <= dt(b.checkIn, checkInTime)) throw fail('Check-out must be after check-in.');
+  return { checkIn: b.checkIn, checkOut: b.checkOut, checkInTime, checkOutTime };
+}
+// Reservations of live status that overlap [in, out) — compared by date AND time.
+async function busyReservations(st, skip) {
+  const A = dt(st.checkIn, st.checkInTime), B = dt(st.checkOut, st.checkOutTime);
+  const cand = await Reservation.find({ status: { $in: LIVE }, checkIn: { $lte: st.checkOut }, checkOut: { $gte: st.checkIn }, ...(skip && { _id: { $ne: skip } }) });
+  return cand.filter(r => dt(r.checkIn, r.checkInTime || DEFAULT_IN) < B && A < dt(r.checkOut, r.checkOutTime || DEFAULT_OUT));
+}
+const cleanServices = sv => Object.fromEntries(Object.keys(SERVICES).map(k => [k, !!(sv && sv[k])]));
+
+app.get('/api/pricing', h(async (q, s) => s.json({ tax: TAX, hourly: HOURLY, services: SERVICES, defaults: { checkInTime: DEFAULT_IN, checkOutTime: DEFAULT_OUT } })));
 app.get('/api/rooms', h(async (q, s) => s.json(await Room.find().sort('no'))));
 app.patch('/api/rooms/:no', h(async (q, s) => {
   const r = await Room.findOneAndUpdate({ no: q.params.no }, { hk: q.body.hk }, { new: true, runValidators: true });
@@ -31,19 +47,19 @@ app.patch('/api/rooms/:no', h(async (q, s) => {
 }));
 app.get('/api/reservations', h(async (q, s) => s.json(await Reservation.find().sort({ checkIn: -1 }))));
 app.get('/api/available', h(async (q, s) => {
-  const { checkIn: a, checkOut: b } = q.query;
-  if (!a || !b || b <= a) throw fail('Check-out must be after check-in.');
-  const busy = await Reservation.distinct('room', { status: { $in: LIVE }, checkIn: { $lt: b }, checkOut: { $gt: a } });
-  s.json(await Room.find({ hk: { $ne: 'maintenance' }, no: { $nin: busy } }).sort('no'));
+  const st = readStay(q.query);
+  const busy = (await busyReservations(st)).map(r => r.room);
+  const rooms = await Room.find({ hk: { $ne: 'maintenance' }, no: { $nin: busy } }).sort('no');
+  s.json(rooms.map(r => ({ ...r.toObject(), hourlyRate: hourlyOf(r) })));
 }));
 app.post('/api/reservations', h(async (q, s) => {
-  const { guest, phone, room, checkIn, checkOut } = q.body;
+  const { guest, phone, room, nationality, idNumber, specialRequest, services } = q.body;
   if (!guest || !guest.trim()) throw fail('Enter the guest’s name.');
-  if (!checkIn || !checkOut || checkOut <= checkIn) throw fail('Check-out must be after check-in.');
+  const st = readStay(q.body);
   const rm = await Room.findOne({ no: room });
   if (!rm || rm.hk === 'maintenance') throw fail('That room is not available.');
-  if (await conflict(room, checkIn, checkOut)) throw fail('Room already booked for these dates.', 409);
-  s.status(201).json(await Reservation.create({ guest, phone, room, checkIn, checkOut }));
+  if ((await busyReservations(st)).some(r => r.room === Number(room))) throw fail('Room already booked for these dates and times.', 409);
+  s.status(201).json(await Reservation.create({ guest, phone, room, nationality, idNumber, specialRequest, services: cleanServices(services), ...st }));
 }));
 const FLOW = { Reserved: ['In-house', 'Cancelled'], 'In-house': ['Checked-out'] };
 app.patch('/api/reservations/:id/status', h(async (q, s) => {
@@ -56,13 +72,22 @@ app.patch('/api/reservations/:id/status', h(async (q, s) => {
 }));
 app.get('/api/reservations/:id/bill', h(async (q, s) => {
   const r = await Reservation.findById(q.params.id); if (!r) throw fail('Reservation not found', 404);
-  const rm = await Room.findOne({ no: r.room }), n = nights(r.checkIn, r.checkOut);
-  const subtotal = n * rm.rate, tax = Math.round(subtotal * TAX);
-  s.json({ guest: r.guest, room: rm.no, type: rm.type, rate: rm.rate, nights: n, subtotal, tax, total: subtotal + tax });
+  const rm = await Room.findOne({ no: r.room });
+  const c = stayCost(r, rm);
+  const lines = [];
+  if (c.nights) lines.push({ label: `${rm.rate.toLocaleString()} × ${c.nights} night${c.nights > 1 ? 's' : ''}`, amount: c.nightsAmount });
+  if (c.extraHours) lines.push({ label: `${c.hourly.toLocaleString()} × ${c.extraHours} extra hour${c.extraHours > 1 ? 's' : ''}`, amount: c.extraAmount });
+  c.services.forEach(sv => lines.push({ label: sv.label + (sv.qty > 1 ? ` × ${sv.qty} days` : ''), amount: sv.amount }));
+  const tax = Math.round(c.subtotal * TAX);
+  s.json({
+    guest: r.guest, room: rm.no, type: rm.type, rate: rm.rate, hourlyRate: c.hourly,
+    checkIn: `${r.checkIn} ${r.checkInTime}`, checkOut: `${r.checkOut} ${r.checkOutTime}`,
+    nights: c.nights, extraHours: c.extraHours, lines, subtotal: c.subtotal, tax, total: c.subtotal + tax
+  });
 }));
 app.get('/api/stats', h(async (q, s) => {
   const [rooms, res] = await Promise.all([Room.find().lean(), Reservation.find().lean()]);
-  const rate = Object.fromEntries(rooms.map(r => [r.no, r.rate])), t = today();
+  const byNo = Object.fromEntries(rooms.map(r => [r.no, r])), t = today();
   const inHouse = res.filter(r => r.status === 'In-house');
   s.json({
     total: rooms.length, inHouse: inHouse.length,
@@ -70,7 +95,7 @@ app.get('/api/stats', h(async (q, s) => {
     arrivals: res.filter(r => r.status === 'Reserved' && r.checkIn === t).length,
     departures: inHouse.filter(r => r.checkOut === t).length,
     toClean: rooms.filter(r => r.hk === 'dirty' && !inHouse.some(x => x.room === r.no)).length,
-    revenue: res.filter(r => ['In-house', 'Checked-out'].includes(r.status)).reduce((a, r) => a + nights(r.checkIn, r.checkOut) * rate[r.room], 0)
+    revenue: res.filter(r => ['In-house', 'Checked-out'].includes(r.status)).reduce((a, r) => a + stayCost(r, byNo[r.room]).roomTotal, 0)
   });
 }));
 

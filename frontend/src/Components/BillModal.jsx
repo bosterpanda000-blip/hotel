@@ -21,9 +21,9 @@ export default function BillModal({ id, close }) {
         {bill && <>
           <h2>Guest bill</h2>
           <p className="r-guest">{bill.guest}</p>
-          <p className="r-sub">Room {bill.room} · {bill.type}</p>
+          <p className="r-sub">Room {bill.room} · {bill.type}<br />{bill.checkIn} → {bill.checkOut}</p>
           <dl>
-            <div><dt>{money(bill.rate)} × {bill.nights} nights</dt><dd>{money(bill.subtotal)}</dd></div>
+            {bill.lines.map((l, i) => <div key={i}><dt>{l.label}</dt><dd>{money(l.amount)}</dd></div>)}
             <div><dt>Tax (16%)</dt><dd>{money(bill.tax)}</dd></div>
             <div className="total"><dt>Total due</dt><dd>{money(bill.total)}</dd></div>
           </dl>

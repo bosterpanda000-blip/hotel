@@ -1,22 +1,37 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../api.js';
-import { Photo, roomPhoto, money, todayStr, addDays, nightsBetween, Empty } from './ui.jsx';
+import { Photo, roomPhoto, money, todayStr, addDays, Empty } from './ui.jsx';
+import { calcStay } from './Stay.js';
 
 const TAX = 0.16; // keep in sync with backend
+const SEARCH_KEYS = ['checkIn', 'checkOut', 'checkInTime', 'checkOutTime'];
+const BLANK_SERVICES = { breakfast: false, lunch: false, dinner: false, airport: false, laundry: false };
 
 export default function Booking({ reload, notify, go }) {
-  const [form, setForm] = useState({ guest: '', phone: '', checkIn: todayStr(), checkOut: addDays(todayStr(), 1) });
+  const [form, setForm] = useState({
+    guest: '', phone: '', nationality: '', idNumber: '', specialRequest: '',
+    checkIn: todayStr(), checkInTime: '14:00', checkOut: addDays(todayStr(), 1), checkOutTime: '12:00',
+    services: BLANK_SERVICES
+  });
+  const [pricing, setPricing] = useState(null);
   const [rooms, setRooms] = useState(null);
   const [picked, setPicked] = useState(null);
   const [busy, setBusy] = useState(false);
 
-  const set = (k, v) => { setForm(f => ({ ...f, [k]: v })); if (k !== 'guest' && k !== 'phone') { setRooms(null); setPicked(null); } };
-  const nights = nightsBetween(form.checkIn, form.checkOut);
+  useEffect(() => { api.pricing().then(setPricing).catch(e => notify(e.message, true)); }, []);
+
+  const set = (k, v) => {
+    setForm(f => ({ ...f, [k]: v }));
+    if (SEARCH_KEYS.includes(k)) { setRooms(null); setPicked(null); }
+  };
+  const toggle = k => setForm(f => ({ ...f, services: { ...f.services, [k]: !f.services[k] } }));
 
   const search = async e => {
     e.preventDefault();
-    try { setRooms(await api.available(form.checkIn, form.checkOut)); setPicked(null); }
-    catch (err) { notify(err.message, true); }
+    try {
+      setRooms(await api.available(form.checkIn, form.checkOut, form.checkInTime, form.checkOutTime));
+      setPicked(null);
+    } catch (err) { notify(err.message, true); }
   };
 
   const confirm = async () => {
@@ -30,40 +45,81 @@ export default function Booking({ reload, notify, go }) {
     setBusy(false);
   };
 
-  const subtotal = picked ? picked.rate * nights : 0;
+  const cost = picked && pricing ? calcStay(form, picked.rate, picked.hourlyRate, pricing.services) : null;
+  const tax = cost ? Math.round(cost.subtotal * TAX) : 0;
+  const stayText = c => [c.nights && `${c.nights} night${c.nights > 1 ? 's' : ''}`, c.extraHours && `${c.extraHours} h`].filter(Boolean).join(' + ');
 
   return (
     <>
-      <div className="page-head"><h1>New booking</h1><p>Pick the dates first, then choose from the rooms that are free.</p></div>
-      <form className="panel form" onSubmit={search}>
+      <div className="page-head"><h1>New booking</h1><p>Pick the dates and times first, then choose from the rooms that are free.</p></div>
+      <form className="panel booking-form" onSubmit={search}>
         <label>Guest name<input value={form.guest} onChange={e => set('guest', e.target.value)} placeholder="Full name" /></label>
         <label>Phone<input value={form.phone} onChange={e => set('phone', e.target.value)} placeholder="03XX XXXXXXX" /></label>
-        <label>Check-in<input type="date" value={form.checkIn} onChange={e => set('checkIn', e.target.value)} /></label>
-        <label>Check-out<input type="date" value={form.checkOut} min={form.checkIn} onChange={e => set('checkOut', e.target.value)} /></label>
-        <button className="btn" type="submit">Find free rooms</button>
+        <label>Nationality<input value={form.nationality} onChange={e => set('nationality', e.target.value)} placeholder="e.g. Pakistani" /></label>
+        <label>Passport / IC number<input value={form.idNumber} onChange={e => set('idNumber', e.target.value)} placeholder="ID or passport no." /></label>
+
+        <label>Check-in date<input type="date" value={form.checkIn} onChange={e => set('checkIn', e.target.value)} /></label>
+        <label>Check-in time<input type="time" value={form.checkInTime} onChange={e => set('checkInTime', e.target.value)} /></label>
+        <label>Check-out date<input type="date" value={form.checkOut} min={form.checkIn} onChange={e => set('checkOut', e.target.value)} /></label>
+        <label>Check-out time<input type="time" value={form.checkOutTime} onChange={e => set('checkOutTime', e.target.value)} /></label>
+
+        <label className="span4">Special request
+          <textarea rows="2" value={form.specialRequest} onChange={e => set('specialRequest', e.target.value)} placeholder="Late arrival, extra bed, quiet floor…" />
+        </label>
+
+        {pricing && (
+          <fieldset className="span4 services">
+            <legend>Extra services</legend>
+            {Object.entries(pricing.services).map(([k, s]) => (
+              <label key={k} className="check">
+                <input type="checkbox" checked={form.services[k]} onChange={() => toggle(k)} />
+                {s.label} <small>{money(s.price)}{s.per === 'day' ? ' / day' : ''}</small>
+              </label>
+            ))}
+          </fieldset>
+        )}
+        <button className="btn span4" type="submit">Find free rooms</button>
       </form>
 
       {rooms && (rooms.length === 0
-        ? <Empty title="No rooms free for these dates" hint="Change the dates and search again." />
+        ? <Empty title="No rooms free for these dates and times" hint="Change the dates or times and search again." />
         : <>
-          <h2 className="section-title">{rooms.length} rooms free for {nights} {nights === 1 ? 'night' : 'nights'}</h2>
+          <h2 className="section-title">{rooms.length} rooms free</h2>
           <div className="pick-grid">
             {rooms.map(r => (
               <button key={r._id} className={'pick' + (picked?.no === r.no ? ' on' : '')} onClick={() => setPicked(r)}>
                 <Photo src={roomPhoto(r.type, r.no)} label={r.no} className="pick-photo" />
-                <span className="pick-info"><b>Room {r.no}</b><small>{r.type}</small><em>{money(r.rate)} / night</em></span>
+                <span className="pick-info">
+                  <b>Room {r.no}</b><small>{r.type}</small>
+                  <em>{money(r.rate)} / night</em>
+                  <small>{money(r.hourlyRate)} / hour</small>
+                </span>
               </button>
             ))}
           </div>
         </>)}
 
+      {cost && (
+        <section className="panel" style={{ marginTop: 20 }}>
+          <header><h2>Price estimate · Room {picked.no}</h2><span className="chip">{stayText(cost)}</span></header>
+          <dl className="totals">
+            {cost.nights > 0 && <div><dt>{money(picked.rate)} × {cost.nights} night{cost.nights > 1 ? 's' : ''}</dt><dd>{money(cost.nights * picked.rate)}</dd></div>}
+            {cost.extraHours > 0 && <div><dt>{money(cost.hourly)} × {cost.extraHours} hour{cost.extraHours > 1 ? 's' : ''} (hourly rate)</dt><dd>{money(cost.extraHours * cost.hourly)}</dd></div>}
+            {cost.services.map(s => <div key={s.label}><dt>{s.label}{s.qty > 1 ? ` × ${s.qty} days` : ''}</dt><dd>{money(s.amount)}</dd></div>)}
+            <div><dt>Tax (16%)</dt><dd>{money(tax)}</dd></div>
+            <div className="grand"><dt>Total</dt><dd>{money(cost.subtotal + tax)}</dd></div>
+          </dl>
+          <small>Every full 24 hours is charged at the nightly rate; the remaining hours at the hourly rate (never more than one night).</small>
+        </section>
+      )}
+
       {picked && (
         <div className="confirm-bar">
           <div>
             <strong>Room {picked.no} · {picked.type}</strong>
-            <small>{nights} nights · {money(subtotal)} + 16% tax = <b>{money(subtotal + Math.round(subtotal * TAX))}</b></small>
+            <small>{cost ? <>{stayText(cost)} · total incl. tax <b>{money(cost.subtotal + tax)}</b></> : 'Check-out must be after check-in.'}</small>
           </div>
-          <button className="btn" disabled={busy || !form.guest.trim()} onClick={confirm}>
+          <button className="btn" disabled={busy || !cost || !form.guest.trim()} onClick={confirm}>
             {form.guest.trim() ? 'Confirm booking' : 'Enter guest name first'}
           </button>
         </div>

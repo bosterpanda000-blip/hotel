@@ -30,6 +30,20 @@ const Reservation = model('Reservation', new Schema({
   checkOut: { type: String,
      required: true },
 
+  nationality: { type: String, default: '', trim: true },
+  idNumber: { type: String, default: '', trim: true },       // passport / IC number
+  specialRequest: { type: String, default: '', trim: true },
+  checkInTime: { type: String, default: '14:00' },           // HH:MM
+  checkOutTime: { type: String, default: '12:00' },          // HH:MM
+  services: {
+    breakfast: { type: Boolean, default: false },
+    lunch: { type: Boolean, default: false },
+    dinner: { type: Boolean, default: false },
+    airport: { type: Boolean, default: false },
+    laundry: { type: Boolean, default: false }
+  },
+
+
   status: { type: String,
      enum: ['Reserved', 'In-house', 'Checked-out', 'Cancelled'],
       default: 'Reserved' }
