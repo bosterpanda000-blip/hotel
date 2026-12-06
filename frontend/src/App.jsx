@@ -18,6 +18,7 @@ import GuestFolio from './Components/GuestFolio.jsx';
 import NightAudit from './Components/NightAudit.jsx';
 import RoomTariff from './Components/RoomTariff.jsx';
 import CrisisChallenge from './Components/CrisisChallenge.jsx';
+
 import './App.css';
 import './Pages.css';
 

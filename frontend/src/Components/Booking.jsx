@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { Photo, roomPhoto, money, todayStr, addDays, Empty } from './ui.jsx';
 import { calcStay } from './Stay.js';
-import { NATIONALITIES } from './nationalities.js';
+import { NATIONALITIES } from './Nationalities.js';
 
 const TAX = 0.16; // keep in sync with backend
 const SEARCH_KEYS = ['checkIn', 'checkOut', 'checkInTime', 'checkOutTime'];
