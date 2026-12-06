@@ -71,3 +71,6 @@
 
 /* nationality dropdown in the booking form */
 .booking-form select { width: 100%; min-width: 0; font: inherit; font-weight: 400; border: 1px solid var(--line); background: #fff; padding: 9px 12px; border-radius: 6px; }
+
+.booking-form .span3 { grid-column: span 3; }
+@media (max-width: 900px) { .booking-form .span3 { grid-column: 1 / -1; } }

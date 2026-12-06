@@ -1,5 +1,5 @@
-// backend/pricing.js — ONE place for hourly rates, service prices, tourism tax and the stay-cost rule.
-// ALL AMOUNTS ARE IN MALAYSIAN RINGGIT (RM / MYR).
+// ONE place for hourly rates, service prices, tourism tax and the stay-cost rule.
+
 export const TAX = 0.16;
 export const DEFAULT_IN = '14:00';
 export const DEFAULT_OUT = '12:00';
@@ -23,6 +23,14 @@ export const SERVICES = {
   laundry: { label: 'Laundry service', price: 20, per: 'stay' }
 };
 
+// Meal plans: price is per room, per day (added to the bill).
+export const MEAL_PLANS = {
+  RO: { name: 'Room only', price: 0 },
+  BB: { name: 'Bed & breakfast', price: 25 },
+  HB: { name: 'Half board (breakfast + dinner)', price: 55 },
+  FB: { name: 'Full board (all meals)', price: 80 }
+};
+
 export const dt = (date, time) => new Date(`${date}T${time || '00:00'}:00`);
 export const hourlyOf = room => HOURLY[room.type] ?? Math.round((room.rate || 0) / 8);
 
@@ -44,6 +52,8 @@ export function calc(r, rate, hourly) {
   const services = Object.entries(SERVICES)
     .filter(([k]) => r.services && r.services[k])
     .map(([key, s]) => { const qty = s.per === 'day' ? days : 1; return { key, label: s.label, qty, amount: s.price * qty }; });
+  const plan = MEAL_PLANS[r.mealPlan];
+  if (plan && plan.price > 0) services.unshift({ key: 'mealplan', label: `Meal plan ${r.mealPlan}`, qty: days, amount: plan.price * days });
   const servicesTotal = services.reduce((a, x) => a + x.amount, 0);
   return {
     hours, nights, extraHours, nightly: rate, hourly, nightsAmount, extraAmount, roomTotal, days, services, servicesTotal,

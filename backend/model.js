@@ -33,6 +33,11 @@ const Reservation = model('Reservation', new Schema({
   nationality: { type: String, default: '', trim: true },
   idNumber: { type: String, default: '', trim: true },       // passport / IC number
   specialRequest: { type: String, default: '', trim: true },
+  email: { type: String, default: '', trim: true, lowercase: true },
+  adults: { type: Number, default: 1, min: 1 },
+  children: { type: Number, default: 0, min: 0 },
+  arrivalTime: { type: String, default: '' },                // expected arrival, HH:MM
+  mealPlan: { type: String, enum: ['RO', 'BB', 'HB', 'FB'], default: 'RO' },
   checkInTime: { type: String, default: '14:00' },           // HH:MM
   checkOutTime: { type: String, default: '12:00' },          // HH:MM
   services: {

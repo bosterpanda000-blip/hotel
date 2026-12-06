@@ -12,7 +12,7 @@ import BillModal from './Components/BillModal.jsx';
 import HotelProfile from './Components/HotelProfile.jsx';
 import FrontOffice from './Components/FrontOffice.jsx';
 import GuestJourney from './Components/GuestJourney.jsx';
-import ReservationForm from './Components/ReservationForm.jsx';
+import GuestHistory from './Components/guestHistory.jsx';
 import PmsStatus from './Components/PmsStatus.jsx';
 import GuestFolio from './Components/GuestFolio.jsx';
 import NightAudit from './Components/NightAudit.jsx';
@@ -33,7 +33,7 @@ const GROUPS = [
     ['home', 'Home / Profile', HotelProfile],
     ['frontoffice', 'Front Office', FrontOffice],
     ['journey', 'Guest Journey', GuestJourney],
-    ['resform', 'Reservation Form', ReservationForm]
+    ['history', 'Guest History', GuestHistory]
   ]],
   ['Operations', [
     ['pms', 'PMS & Room Status', PmsStatus],

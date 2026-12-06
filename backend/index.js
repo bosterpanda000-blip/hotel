@@ -5,7 +5,7 @@ import mongoose from 'mongoose';
 import { Room, Reservation } from './model.js';
 import authRouter, { requireAuth } from './auth.js';
 import hotelRouter from './hotel.js';
-import { TOURISM_PER_NIGHT, EXEMPT_NATIONALITY, r2, TAX, HOURLY, SERVICES, DEFAULT_IN, DEFAULT_OUT, dt, hourlyOf, stayCost } from './Pricing.js';
+import { MEAL_PLANS, TOURISM_PER_NIGHT, EXEMPT_NATIONALITY, r2, TAX, HOURLY, SERVICES, DEFAULT_IN, DEFAULT_OUT, dt, hourlyOf, stayCost } from './pricing.js';
 
 const app = express();
 app.use(cors({
@@ -39,7 +39,7 @@ async function busyReservations(st, skip) {
 }
 const cleanServices = sv => Object.fromEntries(Object.keys(SERVICES).map(k => [k, !!(sv && sv[k])]));
 
-app.get('/api/pricing', h(async (q, s) => s.json({ tax: TAX, tourismTax: { perNight: TOURISM_PER_NIGHT, exempt: EXEMPT_NATIONALITY }, currency: 'MYR', hourly: HOURLY, services: SERVICES, defaults: { checkInTime: DEFAULT_IN, checkOutTime: DEFAULT_OUT } })));
+app.get('/api/pricing', h(async (q, s) => s.json({ tax: TAX, tourismTax: { perNight: TOURISM_PER_NIGHT, exempt: EXEMPT_NATIONALITY }, currency: 'MYR', hourly: HOURLY, services: SERVICES, mealPlans: MEAL_PLANS, defaults: { checkInTime: DEFAULT_IN, checkOutTime: DEFAULT_OUT } })));
 app.get('/api/rooms', h(async (q, s) => s.json(await Room.find().sort('no'))));
 app.patch('/api/rooms/:no', h(async (q, s) => {
   const r = await Room.findOneAndUpdate({ no: q.params.no }, { hk: q.body.hk }, { new: true, runValidators: true });
@@ -53,14 +53,17 @@ app.get('/api/available', h(async (q, s) => {
   s.json(rooms.map(r => ({ ...r.toObject(), hourlyRate: hourlyOf(r) })));
 }));
 app.post('/api/reservations', h(async (q, s) => {
-  const { guest, phone, room, nationality, idNumber, specialRequest, services } = q.body;
+  const { guest, phone, room, nationality, idNumber, specialRequest, services, email, arrivalTime } = q.body;
+  const adults = Number(q.body.adults) || 1, children = Number(q.body.children) || 0;
+  const mealPlan = MEAL_PLANS[q.body.mealPlan] ? q.body.mealPlan : 'RO';
+  if (adults < 1 || children < 0) throw fail('Enter at least 1 adult.');
   if (!guest || !guest.trim()) throw fail('Enter the guest’s name.');
   if (!nationality || !nationality.trim()) throw fail('Select the guest’s nationality.');
   const st = readStay(q.body);
   const rm = await Room.findOne({ no: room });
   if (!rm || rm.hk === 'maintenance') throw fail('That room is not available.');
   if ((await busyReservations(st)).some(r => r.room === Number(room))) throw fail('Room already booked for these dates and times.', 409);
-  s.status(201).json(await Reservation.create({ guest, phone, room, nationality, idNumber, specialRequest, services: cleanServices(services), ...st }));
+  s.status(201).json(await Reservation.create({ guest, phone, room, nationality, idNumber, specialRequest, email, adults, children, arrivalTime, mealPlan, services: cleanServices(services), ...st }));
 }));
 const FLOW = { Reserved: ['In-house', 'Cancelled'], 'In-house': ['Checked-out'] };
 app.patch('/api/reservations/:id/status', h(async (q, s) => {

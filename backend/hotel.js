@@ -1,19 +1,14 @@
-// backend/hotel.js — folio, night audit, tariff/KPIs and crisis log.
+//  folio, night audit, tariff/KPIs and crisis log.
 // Mounted in index.js AFTER requireAuth, so every route here is protected.
 import express from 'express';
 import { Schema, model } from 'mongoose';
 import { Room, Reservation } from './model.js';
-import { stayCost, TOURISM_PER_NIGHT, r2 } from './Pricing.js';
+import { stayCost, TOURISM_PER_NIGHT, MEAL_PLANS, r2 } from './pricing.js';
 
 const router = express.Router();
 const TAX = 0.16;
 const PEAK_FACTOR = 1.25; // peak rate = normal rate x 1.25
-const MEALS = [
-  { code: 'RO', name: 'Room only', add: 0 },
-  { code: 'BB', name: 'Bed & breakfast', add: 25 },
-  { code: 'HB', name: 'Half board (breakfast + dinner)', add: 55 },
-  { code: 'FB', name: 'Full board (all meals)', add: 80 }
-];
+const MEALS = Object.entries(MEAL_PLANS).map(([code, m]) => ({ code, name: m.name, add: m.price }));
 
 const nights = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5);
 const today = () => new Date().toLocaleDateString('en-CA');

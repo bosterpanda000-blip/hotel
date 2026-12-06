@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { Photo, roomPhoto, money, todayStr, addDays, Empty } from './ui.jsx';
 import { calcStay } from './Stay.js';
-import { NATIONALITIES } from './Nationalities.js';
+import { NATIONALITIES } from './nationalities.js';
 
 const TAX = 0.16; // keep in sync with backend
 const SEARCH_KEYS = ['checkIn', 'checkOut', 'checkInTime', 'checkOutTime'];
@@ -11,6 +11,7 @@ const BLANK_SERVICES = { breakfast: false, lunch: false, dinner: false, airport:
 export default function Booking({ reload, notify, go }) {
   const [form, setForm] = useState({
     guest: '', phone: '', nationality: '', idNumber: '', specialRequest: '',
+    email: '', adults: 1, children: 0, arrivalTime: '', mealPlan: 'RO',
     checkIn: todayStr(), checkInTime: '14:00', checkOut: addDays(todayStr(), 1), checkOutTime: '12:00',
     services: BLANK_SERVICES
   });
@@ -47,7 +48,7 @@ export default function Booking({ reload, notify, go }) {
   };
 
   const exempt = !!pricing && !!form.nationality && form.nationality === pricing.tourismTax.exempt;
-  const cost = picked && pricing ? calcStay(form, picked.rate, picked.hourlyRate, pricing.services, !form.nationality || exempt ? 0 : pricing.tourismTax.perNight) : null;
+  const cost = picked && pricing ? calcStay(form, picked.rate, picked.hourlyRate, pricing.services, !form.nationality || exempt ? 0 : pricing.tourismTax.perNight, pricing.mealPlans) : null;
   const tax = cost ? Math.round(cost.subtotal * TAX * 100) / 100 : 0;
   const stayText = c => [c.nights && `${c.nights} night${c.nights > 1 ? 's' : ''}`, c.extraHours && `${c.extraHours} h`].filter(Boolean).join(' + ');
 
@@ -65,12 +66,24 @@ export default function Booking({ reload, notify, go }) {
         </label>
         <label>Passport / IC number<input value={form.idNumber} onChange={e => set('idNumber', e.target.value)} placeholder="ID or passport no." /></label>
 
+        <label>Email<input type="email" value={form.email} onChange={e => set('email', e.target.value)} placeholder="name@example.com" /></label>
+        <label>Adults<input type="number" min="1" value={form.adults} onChange={e => set('adults', e.target.value)} /></label>
+        <label>Children<input type="number" min="0" value={form.children} onChange={e => set('children', e.target.value)} /></label>
+        <label>Arrival time<input type="time" value={form.arrivalTime} onChange={e => set('arrivalTime', e.target.value)} /></label>
+
         <label>Check-in date<input type="date" value={form.checkIn} onChange={e => set('checkIn', e.target.value)} /></label>
         <label>Check-in time<input type="time" value={form.checkInTime} onChange={e => set('checkInTime', e.target.value)} /></label>
         <label>Check-out date<input type="date" value={form.checkOut} min={form.checkIn} onChange={e => set('checkOut', e.target.value)} /></label>
         <label>Check-out time<input type="time" value={form.checkOutTime} onChange={e => set('checkOutTime', e.target.value)} /></label>
 
-        <label className="span4">Special request
+        <label>Meal plan
+          <select value={form.mealPlan} onChange={e => set('mealPlan', e.target.value)}>
+            {Object.entries(pricing?.mealPlans || { RO: { name: 'Room only', price: 0 } }).map(([code, m]) => (
+              <option key={code} value={code}>{code} – {m.name}{m.price ? ` (+${money(m.price)}/day)` : ''}</option>
+            ))}
+          </select>
+        </label>
+        <label className="span3">Special request
           <textarea rows="2" value={form.specialRequest} onChange={e => set('specialRequest', e.target.value)} placeholder="Late arrival, extra bed, quiet floor…" />
         </label>
 

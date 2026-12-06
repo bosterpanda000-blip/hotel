@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-export const money = n => 'Rs ' + Number(n || 0).toLocaleString('en-PK');
+export const money = n => 'RM ' + Number(n || 0).toLocaleString('en-MY', { maximumFractionDigits: 2 });
 export const todayStr = () => new Date().toLocaleDateString('en-CA');
 export const addDays = (s, n) => {
   const d = new Date(s + 'T00:00');
