@@ -48,7 +48,7 @@
 /* booking form (dates + times + services) */
 .booking-form { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; align-items: end; }
 .booking-form label { display: grid; gap: 4px; font-weight: 600; font-size: .85rem; }
-.booking-form input:not([type="checkbox"]), .booking-form textarea { width: 100%; min-width: 0; font: inherit; font-weight: 400; border: 1px solid var(--line); background: #fff; padding: 9px 12px; border-radius: 6px; }
+.booking-form input:not([type="checkbox"]), .booking-form select, .booking-form textarea { width: 100%; min-width: 0; font: inherit; font-weight: 400; border: 1px solid var(--line); background: #fff; padding: 9px 12px; border-radius: 6px; }
 .booking-form .span4 { grid-column: 1 / -1; }
 .booking-form fieldset.services { border: 1px solid var(--line); border-radius: 6px; display: flex; flex-wrap: wrap; gap: 8px 22px; }
 .booking-form .check { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; font-weight: 500; }
@@ -63,3 +63,11 @@
 .state-dirty, .state-checked-out { border-color: var(--brick); }
 .state-checked-in { border-color: var(--saffron); border-width: 2px; }
 .state-out-of-order .tag-photo { filter: grayscale(1) brightness(.8); }
+
+/* housekeeping chips shown beside the room status */
+.chips { display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.chip-hk-clean { background: #fff; color: #145a43; box-shadow: inset 0 0 0 1px #2a8a6c; }
+.chip-hk-dirty { background: #fff; color: #832e24; box-shadow: inset 0 0 0 1px #b4473a; }
+
+/* nationality dropdown in the booking form */
+.booking-form select { width: 100%; min-width: 0; font: inherit; font-weight: 400; border: 1px solid var(--line); background: #fff; padding: 9px 12px; border-radius: 6px; }

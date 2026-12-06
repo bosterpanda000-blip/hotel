@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api } from '../api.js';
 import { Photo, roomPhoto, money, todayStr, fmtDate } from './ui.jsx';
-import { STATUSES, CHIP, roomStatus } from './roomStatus.js';
+import { CHIP, HK_LABEL, HK_CHIP, FILTERS, matches, roomStatus } from './roomStatus.js';
 
 const HK = [['clean', 'Clean'], ['dirty', 'Dirty'], ['maintenance', 'Out of order']];
 
@@ -33,8 +33,8 @@ export default function Rooms({ rooms, reservations, reload, notify }) {
   };
 
   const withState = rooms.map(room => ({ room, st: roomStatus(room, reservations, t) }));
-  const count = s => withState.filter(x => x.st.label === s).length;
-  const shown = filter === 'All' ? withState : withState.filter(x => x.st.label === filter);
+  const count = s => withState.filter(x => matches(x.room, x.st.label, s)).length;
+  const shown = withState.filter(x => matches(x.room, x.st.label, filter));
   const types = [...new Set(rooms.map(r => r.type))];
 
   return (
@@ -42,7 +42,7 @@ export default function Rooms({ rooms, reservations, reload, notify }) {
       <div className="page-head"><h1>Rooms</h1><p>Room status, housekeeping and who is staying where.</p></div>
 
       <div className="tabs" style={{ marginBottom: 20 }}>
-        {['All', ...STATUSES].map(s => (
+        {FILTERS.map(s => (
           <button key={s} className={filter === s ? 'on' : ''} onClick={() => setFilter(s)}>
             {s}<i>{s === 'All' ? rooms.length : count(s)}</i>
           </button>
@@ -62,7 +62,7 @@ export default function Rooms({ rooms, reservations, reload, notify }) {
                   <Photo src={roomPhoto(room.type, room.no)} label={room.no} className="tag-photo" />
                   <div className="tag-hole" />
                   <div className="tag-body">
-                    <div className="tag-top"><span className="tag-no">{room.no}</span><span className={'chip ' + CHIP[st.label]}>{st.label}</span></div>
+                    <div className="tag-top"><span className="tag-no">{room.no}</span><span className="chips"><span className={'chip ' + CHIP[st.label]}>{st.label}</span>{st.label !== 'Out of Order' && <span className={'chip ' + HK_CHIP[room.hk]}>{HK_LABEL[room.hk]}</span>}</span></div>
                     <p className="tag-note">{note(room, st, reservations)}</p>
                     <div className="seg" role="group" aria-label={`Housekeeping for room ${room.no}`}>
                       {HK.map(([v, l]) => (

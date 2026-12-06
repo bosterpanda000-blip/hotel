@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { Photo, roomPhoto, money, todayStr, addDays, Empty } from './ui.jsx';
 import { calcStay } from './Stay.js';
+import { NATIONALITIES } from './Nationalities.js';
 
 const TAX = 0.16; // keep in sync with backend
 const SEARCH_KEYS = ['checkIn', 'checkOut', 'checkInTime', 'checkOutTime'];
@@ -45,8 +46,9 @@ export default function Booking({ reload, notify, go }) {
     setBusy(false);
   };
 
-  const cost = picked && pricing ? calcStay(form, picked.rate, picked.hourlyRate, pricing.services) : null;
-  const tax = cost ? Math.round(cost.subtotal * TAX) : 0;
+  const exempt = !!pricing && !!form.nationality && form.nationality === pricing.tourismTax.exempt;
+  const cost = picked && pricing ? calcStay(form, picked.rate, picked.hourlyRate, pricing.services, !form.nationality || exempt ? 0 : pricing.tourismTax.perNight) : null;
+  const tax = cost ? Math.round(cost.subtotal * TAX * 100) / 100 : 0;
   const stayText = c => [c.nights && `${c.nights} night${c.nights > 1 ? 's' : ''}`, c.extraHours && `${c.extraHours} h`].filter(Boolean).join(' + ');
 
   return (
@@ -55,7 +57,12 @@ export default function Booking({ reload, notify, go }) {
       <form className="panel booking-form" onSubmit={search}>
         <label>Guest name<input value={form.guest} onChange={e => set('guest', e.target.value)} placeholder="Full name" /></label>
         <label>Phone<input value={form.phone} onChange={e => set('phone', e.target.value)} placeholder="03XX XXXXXXX" /></label>
-        <label>Nationality<input value={form.nationality} onChange={e => set('nationality', e.target.value)} placeholder="e.g. Pakistani" /></label>
+        <label>Nationality
+          <select value={form.nationality} onChange={e => set('nationality', e.target.value)}>
+            <option value="">Select nationality…</option>
+            {NATIONALITIES.map(n => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </label>
         <label>Passport / IC number<input value={form.idNumber} onChange={e => set('idNumber', e.target.value)} placeholder="ID or passport no." /></label>
 
         <label>Check-in date<input type="date" value={form.checkIn} onChange={e => set('checkIn', e.target.value)} /></label>
@@ -107,9 +114,11 @@ export default function Booking({ reload, notify, go }) {
             {cost.extraHours > 0 && <div><dt>{money(cost.hourly)} × {cost.extraHours} hour{cost.extraHours > 1 ? 's' : ''} (hourly rate)</dt><dd>{money(cost.extraHours * cost.hourly)}</dd></div>}
             {cost.services.map(s => <div key={s.label}><dt>{s.label}{s.qty > 1 ? ` × ${s.qty} days` : ''}</dt><dd>{money(s.amount)}</dd></div>)}
             <div><dt>Tax (16%)</dt><dd>{money(tax)}</dd></div>
-            <div className="grand"><dt>Total</dt><dd>{money(cost.subtotal + tax)}</dd></div>
+            {cost.tourism > 0 && <div><dt>Tourism tax ({money(pricing.tourismTax.perNight)}) × {cost.nights} night{cost.nights > 1 ? 's' : ''}</dt><dd>{money(cost.tourism)}</dd></div>}
+            {exempt && <div><dt>Tourism tax</dt><dd>Exempt ({form.nationality})</dd></div>}
+            <div className="grand"><dt>Total</dt><dd>{money(cost.subtotal + tax + cost.tourism)}</dd></div>
           </dl>
-          <small>Every full 24 hours is charged at the nightly rate; the remaining hours at the hourly rate (never more than one night).</small>
+          <small>Every full 24 hours is charged at the nightly rate; the remaining hours at the hourly rate (never more than one night). Tourism tax is {money(pricing.tourismTax.perNight)} per night for every nationality except {pricing.tourismTax.exempt}, and is not charged 16% tax.</small>
         </section>
       )}
 
@@ -117,10 +126,10 @@ export default function Booking({ reload, notify, go }) {
         <div className="confirm-bar">
           <div>
             <strong>Room {picked.no} · {picked.type}</strong>
-            <small>{cost ? <>{stayText(cost)} · total incl. tax <b>{money(cost.subtotal + tax)}</b></> : 'Check-out must be after check-in.'}</small>
+            <small>{cost ? <>{stayText(cost)} · total incl. tax <b>{money(cost.subtotal + tax + cost.tourism)}</b></> : 'Check-out must be after check-in.'}</small>
           </div>
-          <button className="btn" disabled={busy || !cost || !form.guest.trim()} onClick={confirm}>
-            {form.guest.trim() ? 'Confirm booking' : 'Enter guest name first'}
+          <button className="btn" disabled={busy || !cost || !form.guest.trim() || !form.nationality} onClick={confirm}>
+            {!form.guest.trim() ? 'Enter guest name first' : !form.nationality ? 'Select nationality first' : 'Confirm booking'}
           </button>
         </div>
       )}

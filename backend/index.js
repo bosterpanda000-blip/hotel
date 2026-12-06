@@ -5,7 +5,7 @@ import mongoose from 'mongoose';
 import { Room, Reservation } from './model.js';
 import authRouter, { requireAuth } from './auth.js';
 import hotelRouter from './hotel.js';
-import { TAX, HOURLY, SERVICES, DEFAULT_IN, DEFAULT_OUT, dt, hourlyOf, stayCost } from './Pricing.js';
+import { TOURISM_PER_NIGHT, EXEMPT_NATIONALITY, r2, TAX, HOURLY, SERVICES, DEFAULT_IN, DEFAULT_OUT, dt, hourlyOf, stayCost } from './Pricing.js';
 
 const app = express();
 app.use(cors({
@@ -39,7 +39,7 @@ async function busyReservations(st, skip) {
 }
 const cleanServices = sv => Object.fromEntries(Object.keys(SERVICES).map(k => [k, !!(sv && sv[k])]));
 
-app.get('/api/pricing', h(async (q, s) => s.json({ tax: TAX, hourly: HOURLY, services: SERVICES, defaults: { checkInTime: DEFAULT_IN, checkOutTime: DEFAULT_OUT } })));
+app.get('/api/pricing', h(async (q, s) => s.json({ tax: TAX, tourismTax: { perNight: TOURISM_PER_NIGHT, exempt: EXEMPT_NATIONALITY }, currency: 'MYR', hourly: HOURLY, services: SERVICES, defaults: { checkInTime: DEFAULT_IN, checkOutTime: DEFAULT_OUT } })));
 app.get('/api/rooms', h(async (q, s) => s.json(await Room.find().sort('no'))));
 app.patch('/api/rooms/:no', h(async (q, s) => {
   const r = await Room.findOneAndUpdate({ no: q.params.no }, { hk: q.body.hk }, { new: true, runValidators: true });
@@ -55,6 +55,7 @@ app.get('/api/available', h(async (q, s) => {
 app.post('/api/reservations', h(async (q, s) => {
   const { guest, phone, room, nationality, idNumber, specialRequest, services } = q.body;
   if (!guest || !guest.trim()) throw fail('Enter the guest’s name.');
+  if (!nationality || !nationality.trim()) throw fail('Select the guest’s nationality.');
   const st = readStay(q.body);
   const rm = await Room.findOne({ no: room });
   if (!rm || rm.hk === 'maintenance') throw fail('That room is not available.');
@@ -75,14 +76,16 @@ app.get('/api/reservations/:id/bill', h(async (q, s) => {
   const rm = await Room.findOne({ no: r.room });
   const c = stayCost(r, rm);
   const lines = [];
-  if (c.nights) lines.push({ label: `${rm.rate.toLocaleString()} × ${c.nights} night${c.nights > 1 ? 's' : ''}`, amount: c.nightsAmount });
-  if (c.extraHours) lines.push({ label: `${c.hourly.toLocaleString()} × ${c.extraHours} extra hour${c.extraHours > 1 ? 's' : ''}`, amount: c.extraAmount });
+  if (c.nights) lines.push({ label: `RM ${rm.rate.toLocaleString()} × ${c.nights} night${c.nights > 1 ? 's' : ''}`, amount: c.nightsAmount });
+  if (c.extraHours) lines.push({ label: `RM ${c.hourly.toLocaleString()} × ${c.extraHours} extra hour${c.extraHours > 1 ? 's' : ''}`, amount: c.extraAmount });
   c.services.forEach(sv => lines.push({ label: sv.label + (sv.qty > 1 ? ` × ${sv.qty} days` : ''), amount: sv.amount }));
-  const tax = Math.round(c.subtotal * TAX);
+  const tax = r2(c.subtotal * TAX);
   s.json({
     guest: r.guest, room: rm.no, type: rm.type, rate: rm.rate, hourlyRate: c.hourly,
     checkIn: `${r.checkIn} ${r.checkInTime}`, checkOut: `${r.checkOut} ${r.checkOutTime}`,
-    nights: c.nights, extraHours: c.extraHours, lines, subtotal: c.subtotal, tax, total: c.subtotal + tax
+    nights: c.nights, extraHours: c.extraHours, lines, subtotal: c.subtotal, tax,
+    tourism: c.tourismTax ? { label: `Tourism tax (RM ${TOURISM_PER_NIGHT} × ${c.nights} night${c.nights > 1 ? 's' : ''})`, amount: c.tourismTax } : null,
+    total: r2(c.subtotal + tax + c.tourismTax)
   });
 }));
 app.get('/api/stats', h(async (q, s) => {
@@ -99,9 +102,15 @@ app.get('/api/stats', h(async (q, s) => {
   });
 }));
 
+// Safe to re-run: rooms still priced in rupees (e.g. 9000) are switched to ringgit prices.
+async function migrateToMYR() {
+  const NEW = { Standard: 150, Deluxe: 230, Suite: 400 };
+  for (const [type, rate] of Object.entries(NEW)) await Room.updateMany({ type, rate: { $gt: 1000 } }, { rate });
+}
+
 async function seed() {
   if (await Room.countDocuments()) return;
-  const types = [['Standard', 9000, 1, 6], ['Deluxe', 14000, 2, 6], ['Suite', 25000, 3, 4]], rooms = [];
+  const types = [['Standard', 150, 1, 6], ['Deluxe', 230, 2, 6], ['Suite', 400, 3, 4]], rooms = [];
   types.forEach(([type, rate, fl, n]) => { for (let i = 1; i <= n; i++) rooms.push({ no: fl * 100 + i, type, rate }); });
   await Room.insertMany(rooms);
   const d = n => { const x = new Date(); x.setDate(x.getDate() + n); return x.toLocaleDateString('en-CA'); };
@@ -110,6 +119,6 @@ async function seed() {
     ['Usman Raza', 103, 2, 4, 'Reserved'], ['Hina Tariq', 205, -1, 1, 'In-house']
   ].map(([guest, room, a, b, status]) => ({ guest, room, checkIn: d(a), checkOut: d(b), status })));
 }
-mongoose.connect(process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/HotelManagement').then(seed).then(() =>
+mongoose.connect(process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/HotelManagement').then(migrateToMYR).then(seed).then(() =>
   app.listen(process.env.PORT || 5000, () => console.log('API running on port ' + (process.env.PORT || 5000)))
 ).catch(e => { console.error('Could not start:', e.message); process.exit(1); });

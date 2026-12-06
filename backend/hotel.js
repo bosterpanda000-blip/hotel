@@ -1,18 +1,18 @@
-//  folio, night audit, tariff/KPIs and crisis log.
+// backend/hotel.js — folio, night audit, tariff/KPIs and crisis log.
 // Mounted in index.js AFTER requireAuth, so every route here is protected.
 import express from 'express';
 import { Schema, model } from 'mongoose';
 import { Room, Reservation } from './model.js';
-import { stayCost } from './Pricing.js';
+import { stayCost, TOURISM_PER_NIGHT, r2 } from './Pricing.js';
 
 const router = express.Router();
 const TAX = 0.16;
 const PEAK_FACTOR = 1.25; // peak rate = normal rate x 1.25
 const MEALS = [
   { code: 'RO', name: 'Room only', add: 0 },
-  { code: 'BB', name: 'Bed & breakfast', add: 1500 },
-  { code: 'HB', name: 'Half board (breakfast + dinner)', add: 3000 },
-  { code: 'FB', name: 'Full board (all meals)', add: 4500 }
+  { code: 'BB', name: 'Bed & breakfast', add: 25 },
+  { code: 'HB', name: 'Half board (breakfast + dinner)', add: 55 },
+  { code: 'FB', name: 'Full board (all meals)', add: 80 }
 ];
 
 const nights = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5);
@@ -56,9 +56,9 @@ async function snapshot(date) {
   const revenue = stays.reduce((a, r) => a + (rate[r.room] || 0), 0);
   return {
     date, totalRooms: rooms.length, available, sold, revenue,
-    adr: sold ? Math.round(revenue / sold) : 0,
+    adr: sold ? r2(revenue / sold) : 0,
     occupancy: available ? +(sold / available * 100).toFixed(1) : 0,
-    revpar: available ? Math.round(revenue / available) : 0
+    revpar: available ? r2(revenue / available) : 0
   };
 }
 
@@ -86,16 +86,18 @@ async function buildFolio(id) {
     d.setUTCDate(d.getUTCDate() + i);
     lines.push({ id: 'room-' + i, date: d.toISOString().slice(0, 10), category: 'Room', description: `Room ${r.room} ${rm ? rm.type : ''} – night ${i + 1}`, amount: c.nightly, kind: 'charge' });
   }
-  if (c.extraHours) lines.push({ id: 'room-hours', date: r.checkOut, category: 'Room', description: `Extra hours: ${c.extraHours} h @ ${c.hourly}/h`, amount: c.extraAmount, kind: 'charge' });
+  if (c.extraHours) lines.push({ id: 'room-hours', date: r.checkOut, category: 'Room', description: `Extra hours: ${c.extraHours} h @ RM ${c.hourly}/h`, amount: c.extraAmount, kind: 'charge' });
   c.services.forEach(sv => lines.push({ id: 'svc-' + sv.key, date: r.checkIn, category: 'Services', description: sv.label + (sv.qty > 1 ? ` × ${sv.qty}` : ''), amount: sv.amount, kind: 'charge' }));
   const extra = await Charge.find({ reservation: r._id }).sort({ date: 1, createdAt: 1 }).lean();
   extra.forEach(c => lines.push({ id: String(c._id), date: c.date, category: c.category, description: c.description, amount: c.amount, kind: c.kind }));
+  if (c.tourismTax) lines.push({ id: 'tourism', date: r.checkIn, category: 'Tourism Tax', description: `Tourism tax – ${c.nights} night${c.nights > 1 ? 's' : ''} × RM ${TOURISM_PER_NIGHT}`, amount: c.tourismTax, kind: 'charge', noTax: true });
   const charges = lines.filter(l => l.kind === 'charge').reduce((a, l) => a + l.amount, 0);
+  const taxable = lines.filter(l => l.kind === 'charge' && !l.noTax).reduce((a, l) => a + l.amount, 0);
   const payments = lines.filter(l => l.kind === 'payment').reduce((a, l) => a + l.amount, 0);
-  const tax = Math.round(charges * TAX), total = charges + tax;
+  const tax = r2(taxable * TAX), total = r2(charges + tax);
   return {
     reservation: { id: r._id, guest: r.guest, phone: r.phone, room: r.room, type: rm ? rm.type : '', checkIn: r.checkIn, checkOut: r.checkOut, status: r.status },
-    lines, charges, tax, total, payments, balance: total - payments
+    lines, charges, tax, total, payments, balance: r2(total - payments)
   };
 }
 router.get('/folio/:id', h(async (q, s) => s.json(await buildFolio(q.params.id))));
@@ -122,10 +124,10 @@ router.post('/folio/:id/sample', h(async (q, s) => {
   if (await Charge.countDocuments({ reservation: r._id })) throw fail('This folio already has extra transactions.');
   const d = today();
   const rows = [
-    ['Food & Beverage', 'Dinner – restaurant', 3200], ['Minibar', 'Minibar items', 950], ['Laundry', 'Laundry – 5 pieces', 1200],
-    ['Food & Beverage', 'Breakfast buffet x2', 2400], ['Telephone', 'International call', 600], ['Spa', 'Massage – 60 min', 4500]
+    ['Food & Beverage', 'Dinner – restaurant', 45], ['Minibar', 'Minibar items', 15], ['Laundry', 'Laundry – 5 pieces', 20],
+    ['Food & Beverage', 'Breakfast buffet x2', 50], ['Telephone', 'International call', 10], ['Spa', 'Massage – 60 min', 120]
   ].map(([category, description, amount]) => ({ reservation: r._id, kind: 'charge', category, description, amount, date: d }));
-  rows.push({ reservation: r._id, kind: 'payment', category: 'Cash', description: 'Advance deposit', amount: 5000, date: d });
+  rows.push({ reservation: r._id, kind: 'payment', category: 'Cash', description: 'Advance deposit', amount: 100, date: d });
   await Charge.insertMany(rows);
   s.status(201).json(await buildFolio(r._id));
 }));
@@ -139,7 +141,7 @@ router.get('/night-audit', h(async (q, s) => {
   const hk = Object.fromEntries(rooms.map(r => [r.no, r.hk]));
   const extras = posted.filter(c => c.kind === 'charge').reduce((a, c) => a + c.amount, 0);
   const payments = posted.filter(c => c.kind === 'payment').reduce((a, c) => a + c.amount, 0);
-  const tax = Math.round((snap.revenue + extras) * TAX);
+  const tax = r2((snap.revenue + extras) * TAX);
 
   const variances = [];
   reservations.forEach(r => {
@@ -151,7 +153,7 @@ router.get('/night-audit', h(async (q, s) => {
       variances.push({ kind: 'Room status mismatch', room: r.room, guest: r.guest, detail: 'Guest is in-house but the room is flagged Out of Order.', action: 'Correct the room status or move the guest to another room.' });
   });
 
-  s.json({ ...snap, extras, tax, payments, grossRevenue: snap.revenue + extras + tax, variances });
+  s.json({ ...snap, extras, tax, payments, grossRevenue: r2(snap.revenue + extras + tax), variances });
 }));
 
 /* ---------- Crisis / incident log ---------- */
