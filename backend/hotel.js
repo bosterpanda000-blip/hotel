@@ -3,7 +3,7 @@
 import express from 'express';
 import { Schema, model } from 'mongoose';
 import { Room, Reservation } from './model.js';
-import { stayCost, TOURISM_PER_NIGHT, MEAL_PLANS, r2 } from './pricing.js';
+import { stayCost, TOURISM_PER_NIGHT, MEAL_PLANS, r2 } from './Pricing.js';
 
 const router = express.Router();
 const TAX = 0.16;
