@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { api } from '../api.js';
 import { fmtDate, nightsBetween, StatusChip, Empty } from './ui.jsx';
+import EditGuestModal from './EditGuestModal.jsx';
 
 const TABS = ['All', 'Reserved', 'In-house', 'Checked-out', 'Cancelled'];
 
 export default function Reservations({ reservations, reload, notify, openBill }) {
   const [tab, setTab] = useState('All');
   const [search, setSearch] = useState('');
+  const [editing, setEditing] = useState(null); // reservation being edited
 
   const list = reservations
     .filter(r => tab === 'All' || r.status === tab)
@@ -20,7 +22,7 @@ export default function Reservations({ reservations, reload, notify, openBill })
 
   return (
     <>
-      <div className="page-head"><h1>Reservations</h1><p>Check guests in and out, or open a bill.</p></div>
+      <div className="page-head"><h1>Reservations</h1><p>Check guests in and out, edit guest details, or open a bill.</p></div>
       <div className="toolbar">
         <div className="tabs" role="tablist">
           {TABS.map(t => (
@@ -41,7 +43,12 @@ export default function Reservations({ reservations, reload, notify, openBill })
                 <tr key={r._id}>
                   <td><strong>{r.guest}</strong><small>{r.phone || 'No phone saved'}</small></td>
                   <td>{r.room}</td>
-                  <td>{fmtDate(r.checkIn)} to {fmtDate(r.checkOut)}<small>{nightsBetween(r.checkIn, r.checkOut)} nights</small></td>
+                
+                  <td>{r.checkIn} → {r.checkOut} <small>({nightsBetween(r.checkIn, r.checkOut)} nights)</small></td>
+                  <td><StatusChip status={r.status} /></td>
+                  <td className="actions">
+
+                   </td>
                   <td><StatusChip status={r.status} /></td>
                   <td className="actions">
                     {r.status === 'Reserved' && <>
@@ -50,6 +57,8 @@ export default function Reservations({ reservations, reload, notify, openBill })
                     </>}
                     {r.status === 'In-house' &&
                       <button className="btn small ghost" onClick={() => act(r, 'Checked-out', `${r.guest} checked out`)}>Check out</button>}
+                    {['Reserved', 'In-house'].includes(r.status) &&
+                      <button className="btn small ghost" onClick={() => setEditing(r)}>Edit</button>}
                     <button className="btn small plain" onClick={() => openBill(r._id)}>Bill</button>
                   </td>
                 </tr>
@@ -58,6 +67,8 @@ export default function Reservations({ reservations, reload, notify, openBill })
           </table>
         </div>
       )}
+
+      {editing && <EditGuestModal reservation={editing} close={() => setEditing(null)} reload={reload} notify={notify} />}
     </>
   );
 }

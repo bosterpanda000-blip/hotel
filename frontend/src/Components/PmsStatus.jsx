@@ -22,7 +22,7 @@ export default function PmsStatus({ rooms, reservations, reload }) {
       <div className="ledger">
         <div><b>{sold}</b><span>Rooms sold tonight</span></div>
         <div><b>{occ}%</b><span>Occupancy ({sold} of {available} available)</span></div>
-        <div><b>{count('Vacant')}</b><span>Vacant &amp; ready</span></div>
+       <div><b>{rows.filter(r => r.label === 'Vacant' && r.hk === 'clean').length}</b><span>Vacant &amp; ready</span></div>
         <div><b>{count('Dirty')}</b><span>Dirty rooms · {ooo} out of order</span></div>
       </div>
 

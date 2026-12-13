@@ -13,11 +13,13 @@ function note(room, st, reservations) {
     case 'Checked out': return `${st.left.guest} checked out today · needs cleaning`;
     case 'Dirty': return 'Needs cleaning';
     case 'Out of Order': return 'Not bookable';
+        case 'Out of Order': return 'Not bookable';
     default: {
       const next = reservations
         .filter(r => r.room === room.no && r.status === 'Reserved' && r.checkIn >= todayStr())
         .sort((a, b) => a.checkIn.localeCompare(b.checkIn))[0];
-      return next ? `Next: ${next.guest}, ${fmtDate(next.checkIn)}` : 'Ready · no upcoming booking';
+      const base = room.hk === 'dirty' ? 'Needs cleaning' : 'Ready';
+      return next ? `${base} · Next: ${next.guest}, ${fmtDate(next.checkIn)}` : `${base} · no upcoming booking`;
     }
   }
 }

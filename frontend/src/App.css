@@ -207,3 +207,61 @@ td.actions .btn { margin-left: 6px; }
   .auth-quote { display: none; }
   .side-user { position: static; border: 0; padding: 0; display: flex; gap: 10px; align-items: center; }
 }
+
+
+/* ---------- sidebar ---------- */
+.side .brand {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 10px !important;
+  padding: 14px 10px !important;
+  text-align: center !important;
+  grid-template-columns: none !important;
+}
+.side .brand img {
+  display: block !important;
+  max-width: 100% !important;
+  height: auto !important;
+  object-fit: contain !important;
+}
+.side .brand .brand-soht   { order: 1; width: 84px !important;  border-radius: 10px; background: #f7f7f7; }
+.side .brand .brand-name   { order: 2; width: 100%; }
+.side .brand .brand-lincoln{ order: 3; width: 130px !important; border-radius: 6px; }
+.side .brand .brand-name b {
+  display: block !important;
+  font-size: 1.05rem !important;
+  line-height: 1.25 !important;
+  color: #fff;
+}
+.side .brand .brand-name small {
+  display: block !important;
+  margin-top: 2px;
+  color: rgba(255, 255, 255, .65);
+}
+
+/* ---------- sign-in / sign-up left panel ---------- */
+.auth-brand {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 14px !important;
+  text-align: center !important;
+}
+.auth-brand img { display: block !important; max-width: 100% !important; height: auto !important; object-fit: contain !important; }
+.auth-brand .brand-soht    { width: 120px !important; border-radius: 12px; background: #f7f7f7; }
+.auth-brand .brand-lincoln { width: 190px !important; border-radius: 8px; }
+.auth-brand b { font-size: 1.6rem; color: #fff; }
+
+/* edit modal */
+.edit-modal { background: #fff; border-radius: 14px; width: min(640px, 94vw); max-height: 92vh; overflow-y: auto; padding: 22px 24px; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+.edit-modal h2 { margin: 0; }
+.edit-sub { margin: 4px 0 16px; color: #6b7280; }
+.edit-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px 14px; }
+.edit-grid label { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; }
+.edit-grid label.full { grid-column: 1 / -1; }
+.edit-grid input, .edit-grid select, .edit-grid textarea { padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; }
+.edit-note { display: block; margin-top: 12px; color: #6b7280; }
+.edit-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+@media (max-width: 560px) { .edit-grid { grid-template-columns: 1fr; } }

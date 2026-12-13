@@ -24,7 +24,7 @@ export function roomStatus(room, reservations, today) {
   let label = 'Vacant';
   if (room.hk === 'maintenance') label = 'Out of Order';
   else if (stay) label = stay.checkIn === today ? 'Checked in' : 'Occupied';
-  else if (room.hk === 'dirty') label = left ? 'Checked out' : 'Dirty';
+  else if (room.hk === 'dirty' && left) label = 'Checked out';   // guest left today, waiting for cleaning
   return { label, stay, left };
 }
 

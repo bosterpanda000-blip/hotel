@@ -8,10 +8,12 @@ import hotelRouter from './hotel.js';
 import { MEAL_PLANS, TOURISM_PER_NIGHT, EXEMPT_NATIONALITY, r2, TAX, HOURLY, SERVICES, DEFAULT_IN, DEFAULT_OUT, dt, hourlyOf, stayCost } from './Pricing.js';
 
 const app = express();
+app.use((q, s, n) => { console.log(q.method, q.originalUrl); n(); });
 app.use(cors({
   origin: ['http://localhost:5173', 'https://hotel-cyan-nine.vercel.app'],
   credentials: true
 }));
+
 app.use(express.json());
 app.use('/api/auth', authRouter);
 app.use('/api', requireAuth);   // protects all routes below
@@ -74,6 +76,31 @@ app.patch('/api/reservations/:id/status', h(async (q, s) => {
   if (to === 'Checked-out') await Room.updateOne({ no: r.room }, { hk: 'dirty' });
   s.json(r);
 }));
+// edit guest info only: dates, room and price stay untouched. This is a new endpoint for the frontend to call.
+const GUEST_FIELDS = ['guest', 'phone', 'email', 'nationality', 'idNumber', 'adults', 'children', 'arrivalTime', 'specialRequest'];
+
+app.patch('/api/reservations/:id', async (req, res) => {
+  try {
+    const r = await Reservation.findById(req.params.id);
+    if (!r) return res.status(404).json({ error: 'Reservation not found' });
+    if (['Checked-out', 'Cancelled'].includes(r.status))
+      return res.status(400).json({ error: 'This booking is closed and can no longer be edited.' });
+
+    const b = req.body;
+    if (!String(b.guest || '').trim()) return res.status(400).json({ error: 'Enter the guest name.' });
+    if (!String(b.nationality || '').trim()) return res.status(400).json({ error: 'Select a nationality.' });
+    if (!(Number(b.adults) >= 1)) return res.status(400).json({ error: 'At least 1 adult is required.' });
+
+    // only guest info can change here: dates, room and price stay untouched
+    for (const k of GUEST_FIELDS) if (b[k] !== undefined) r[k] = typeof b[k] === 'string' ? b[k].trim() : b[k];
+    r.adults = Number(r.adults); r.children = Number(r.children) || 0;
+
+    await r.save();
+    res.json(r);
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
 app.get('/api/reservations/:id/bill', h(async (q, s) => {
   const r = await Reservation.findById(q.params.id); if (!r) throw fail('Reservation not found', 404);
   const rm = await Room.findOne({ no: r.room });
@@ -83,6 +110,7 @@ app.get('/api/reservations/:id/bill', h(async (q, s) => {
   if (c.extraHours) lines.push({ label: `RM ${c.hourly.toLocaleString()} × ${c.extraHours} extra hour${c.extraHours > 1 ? 's' : ''}`, amount: c.extraAmount });
   c.services.forEach(sv => lines.push({ label: sv.label + (sv.qty > 1 ? ` × ${sv.qty} days` : ''), amount: sv.amount }));
   const tax = r2(c.subtotal * TAX);
+ 
   s.json({
     guest: r.guest, room: rm.no, type: rm.type, rate: rm.rate, hourlyRate: c.hourly,
     checkIn: `${r.checkIn} ${r.checkInTime}`, checkOut: `${r.checkOut} ${r.checkOutTime}`,
@@ -90,6 +118,21 @@ app.get('/api/reservations/:id/bill', h(async (q, s) => {
     tourism: c.tourismTax ? { label: `Tourism tax (RM ${TOURISM_PER_NIGHT} × ${c.nights} night${c.nights > 1 ? 's' : ''})`, amount: c.tourismTax } : null,
     total: r2(c.subtotal + tax + c.tourismTax)
   });
+}));
+
+ app.patch('/api/reservations/:id/services', h(async (q, s) => {
+  console.log('services route hit', q.params.id);
+   const r = await Reservation.findById(q.params.id,);
+   if (!r) throw fail('Reservation not found', 404);
+  if (['Checked-out', 'Cancelled'].includes(r.status)) throw fail('This bill is closed.');
+   const incoming = q.body.services || {};
+  const services = {};   for (const k of ['breakfast', 'lunch', 'dinner', 'airport', 'laundry']) services[k] = !!incoming[k];   r.services = services;
+  r.markModified('services');                 // required if services is Schema.Types.Mixed
+
+  if (q.body.mealPlan && MEAL_PLANS[q.body.mealPlan]) r.mealPlan = q.body.mealPlan;
+
+  await r.save();
+  s.json(r);
 }));
 app.get('/api/stats', h(async (q, s) => {
   const [rooms, res] = await Promise.all([Room.find().lean(), Reservation.find().lean()]);

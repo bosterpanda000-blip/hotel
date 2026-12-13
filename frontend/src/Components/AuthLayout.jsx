@@ -6,7 +6,12 @@ export default function AuthLayout({ title, subtitle, children, footer }) {
       <aside className="auth-art">
         <Photo src={HERO_IMG} label="Pearl Continental Hotel" className="auth-img" />
         <div className="auth-shade" />
-        <div className="auth-brand"><span className="brand-mark" aria-hidden="true" /><b>Pearl Continental Hotel</b></div>
+        {/* SOHT on top, hotel name in the center, Lincoln at the bottom */}
+        <div className="auth-brand">
+          <img className="brand-soht" src="/pic 1.jpeg" alt="School of Hospitality and Tourism" />
+          <b>Pearl Continental Hotel</b>
+          <img className="brand-lincoln" src="/pic 2.jpeg" alt="Lincoln University College" />
+        </div>
         <p className="auth-quote">Every key on its hook, every room ready before the guest arrives.</p>
       </aside>
       <main className="auth-panel">

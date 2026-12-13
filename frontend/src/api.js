@@ -30,7 +30,11 @@ export const api = {
   book: data => req('/reservations', { method: 'POST', body: data }),
   setStatus: (id, status) => req(`/reservations/${id}/status`, { method: 'PATCH', body: { status } }),
   bill: id => req(`/reservations/${id}/bill`),
+  editGuest: (id, data) => req(`/reservations/${id}`, { method: 'PATCH', body: data }),
+  updateServices: (id, body) => req(`/reservations/${id}/services`, { method: 'PATCH', body }),
   stats: () => req('/stats'),
+  updateGuest: (id, data) => req(`/reservations/${id}`, { method: 'PATCH', body: data }),
+
   // --- new: folio, night audit, tariff, incidents ---
   folio: id => req(`/folio/${id}`),
   addCharge: (id, data) => req(`/folio/${id}/charges`, { method: 'POST', body: data }),

@@ -57,6 +57,9 @@ export default function App() {
   const { user, loading, signout } = useAuth();
   const [authView, setAuthView] = useState('signin');
   const timer = useRef();
+const [folioId, setFolioId] = useState('');   // guest chosen from Guest History
+const openFolio = id => { setFolioId(id); setView('folio'); };
+
 
   const reload = useCallback(async () => {
     try {
@@ -86,20 +89,34 @@ export default function App() {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setToast(null), 3500);
   };
-
-  const shared = { rooms, reservations, stats, reload, notify, go: setView, openBill: setBillId };
+  const shared = {
+  rooms, reservations, stats, reload, notify,
+  go: setView, openBill: setBillId,
+  openFolio, initialId: folioId
+};
   const View = VIEWS[view];
+
+  
+
 
   return (
     <div className="shell">
       <aside className="side">
-        <div className="brand"><span className="brand-mark" aria-hidden="true" /><b>Pearl Continental Hotel</b><small>Front desk</small></div>
+        {/* SOHT on top, hotel name in the center, Lincoln at the bottom */}
+        <div className="brand">
+          <img className="brand-soht" src="/pic 1.jpeg" alt="School of Hospitality and Tourism" />
+          <div className="brand-name">
+            <b>Pearl Continental Hotel</b>
+            <small>Front desk</small>
+          </div>
+          <img className="brand-lincoln" src="/pic 2.jpeg" alt="Lincoln University College" />
+        </div>
         <nav>
           {GROUPS.map(([label, items]) => (
             <div key={label} style={{ display: 'contents' }}>
               <span className="nav-label">{label}</span>
               {items.map(([id, name]) => (
-                <button key={id} className={view === id ? 'on' : ''} onClick={() => setView(id)}>{name}</button>
+                <button key={id} className={view === id ? 'on' : ''} onClick={() =>  { if (id !== 'folio') setFolioId('');setView(id)}}>{name}</button>
               ))}
             </div>
           ))}
@@ -120,7 +137,7 @@ export default function App() {
         <View {...shared} />
       </main>
 
-      {billId && <BillModal id={billId} close={() => setBillId(null)} />}
+      {billId && <BillModal id={billId} close={() => setBillId(null)}  reload={reload}/>}
       {toast && <div className={'toast' + (toast.isError ? ' bad' : '')} role="status">{toast.msg}</div>}
     </div>
   );

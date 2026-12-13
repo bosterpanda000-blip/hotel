@@ -5,12 +5,16 @@ import { User } from'./model.js';
 
 const SECRET = process.env.JWT_SECRET;
 if (!SECRET) throw new Error('JWT_SECRET is missing. Add it to your .env file.');
-
+//  functions for authentication routes
 const router = express.Router();
+//helper for error 
 const fail = (m, status = 400) => Object.assign(new Error(m), { status });
 const h = fn => (q, s) => fn(q, s).catch(e => s.status(e.status || 500).json({ error: e.message }));
+// Sign a JWT for a user, with the user ID 
 const sign = u => jwt.sign({ id: u._id }, SECRET, { expiresIn: process.env.JWT_EXPIRES || '7d' });
+
 const publicUser = u => ({ id: u._id, name: u.name, email: u.email, role: u.role });
+//
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // POST /api/auth/signup  { name, email, password }

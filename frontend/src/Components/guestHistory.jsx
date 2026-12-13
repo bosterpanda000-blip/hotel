@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { CHIP } from './roomStatus.js';
+import EditGuestModal from './EditGuestModal.jsx';
 
 const today = () => new Date().toLocaleDateString('en-CA');
 const FILTERS = ['All', 'Checked in', 'Occupied', 'Checked out'];
@@ -11,9 +12,10 @@ function guestLabel(r, t) {
   return r.checkIn === t ? 'Checked in' : 'Occupied';
 }
 
-export default function GuestHistory({ rooms, reservations, reload }) {
+export default function GuestHistory({ rooms, reservations, reload, notify, openFolio }) {
   const [filter, setFilter] = useState('All');
   const [q, setQ] = useState('');
+  const [editing, setEditing] = useState(null); // reservation being edited
   const t = today();
   const type = Object.fromEntries(rooms.map(r => [r.no, r.type]));
 
@@ -51,13 +53,18 @@ export default function GuestHistory({ rooms, reservations, reload }) {
         <table>
           <thead><tr>
             <th>Guest name</th><th>Nationality</th><th>Passport / IC no.</th><th>Phone</th><th>Email</th>
-            <th>Check-in date</th><th>Check-out date</th><th>Adults / Children</th><th>Arrival time</th>
-            <th>Room type</th><th>Meal plan</th><th>Status</th>
+            <th>Check-in date</th><th>Check-out date</th><th>Adults / Children</th>
+            <th>Room type</th><th>Meal plan</th><th>Status</th><th />
           </tr></thead>
           <tbody>
             {shown.map(({ r, label }) => (
               <tr key={r._id}>
-                <td><b>{r.guest}</b><small>Room {r.room}</small></td>
+                <td>
+                  <button className="name-link" title="Open guest folio" onClick={() => openFolio(r._id)}>
+                    <b>{r.guest}</b>
+                  </button>
+                  <small>Room {r.room}</small>
+                </td>
                 <td>{r.nationality || '—'}</td>
                 <td>{r.idNumber || '—'}</td>
                 <td>{r.phone || '—'}</td>
@@ -65,16 +72,21 @@ export default function GuestHistory({ rooms, reservations, reload }) {
                 <td>{r.checkIn}</td>
                 <td>{r.checkOut}</td>
                 <td>{r.adults ?? 1} / {r.children ?? 0}</td>
-                <td>{r.arrivalTime || '—'}</td>
                 <td>{type[r.room] || '—'}</td>
                 <td><b>{r.mealPlan || 'RO'}</b><small>{MEAL_NAME[r.mealPlan || 'RO']}</small></td>
                 <td><span className={'chip ' + CHIP[label]}>{label}</span></td>
+                <td className="actions">
+                  {r.status === 'In-house' &&
+                    <button className="btn small ghost" onClick={() => setEditing(r)}>Edit</button>}
+                </td>
               </tr>
             ))}
             {!shown.length && <tr><td colSpan="12" className="muted">No guests match this filter.</td></tr>}
           </tbody>
         </table>
       </div>
+
+      {editing && <EditGuestModal reservation={editing} close={() => setEditing(null)} reload={reload} notify={notify} />}
     </>
   );
 }

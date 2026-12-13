@@ -18,12 +18,29 @@ const h = fn => (q, s) => fn(q, s).catch(e => s.status(e.status || 500).json({ e
 
 /* ---------- models ---------- */
 const Charge = model('Charge', new Schema({
-  reservation: { type: Schema.Types.ObjectId, ref: 'Reservation', required: true, index: true },
-  kind: { type: String, enum: ['charge', 'payment'], default: 'charge' },
-  category: { type: String, default: 'Other', trim: true },
-  description: { type: String, required: true, trim: true },
-  amount: { type: Number, required: true, min: 1 },
-  date: { type: String, required: true } // YYYY-MM-DD
+  reservation: { type: Schema.Types.ObjectId,
+     ref: 'Reservation',
+      required: true,
+       index: true },
+
+  kind: { type: String,
+     enum: ['charge', 'payment'], 
+     default: 'charge' },
+
+  category: { type: String,
+     default: 'Other',
+      trim: true },
+
+  description: { type: String, 
+    required: true,
+     trim: true },
+
+  amount: { type: Number,
+     required: true,
+      min: 1 },
+
+  date: { type: String,
+     required: true } // YYYY-MM-DD
 }, { timestamps: true }));
 
 const Incident = model('Incident', new Schema({

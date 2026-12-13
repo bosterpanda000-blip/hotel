@@ -6,9 +6,9 @@ const CATS = ['Food & Beverage', 'Laundry', 'Minibar', 'Spa', 'Telephone', 'Tran
 const PAY = ['Cash', 'Card'];
 const BLANK = { kind: 'charge', category: CATS[0], description: '', amount: '' };
 
-export default function GuestFolio({ reservations, reload, notify }) {
+export default function GuestFolio({ reservations, reload, notify, initialId }) {
   const eligible = reservations.filter(r => r.status !== 'Cancelled');
-  const [id, setId] = useState('');
+  const [id, setId] = useState(initialId || '');
   const [f, setF] = useState(null);
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState(BLANK);
@@ -23,6 +23,8 @@ export default function GuestFolio({ reservations, reload, notify }) {
     if (!id) { const first = eligible.find(r => r.status === 'In-house') || eligible[0]; if (first) setId(first._id); }
   }, [reservations]);
   useEffect(() => { setTicks([false, false, false]); load(id); }, [id, load]);
+
+useEffect(() => { if (initialId) setId(initialId); }, [initialId]);
 
   const run = async (fn, ok) => {
     setBusy(true);
@@ -120,4 +122,4 @@ export default function GuestFolio({ reservations, reload, notify }) {
       </>}
     </>
   );
-}
+} 
