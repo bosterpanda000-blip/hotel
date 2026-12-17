@@ -1,5 +1,5 @@
 import { useState } from 'react';
-
+import homeImage from "../assets/home.png"
 export const money = n => 'RM ' + Number(n || 0).toLocaleString('en-MY', { maximumFractionDigits: 2 });
 export const todayStr = () => new Date().toLocaleDateString('en-CA');
 export const addDays = (s, n) => {
@@ -13,7 +13,7 @@ export const nightsBetween = (a, b) => Math.round((new Date(b) - new Date(a)) / 
 
 // Photos are loaded from Unsplash. If a photo can't load (offline etc.) a patterned fallback is shown.
 const q = '?auto=format&fit=crop&w=900&q=70';
-export const HERO_IMG = 'https://images.unsplash.com/photo-1566073771259-6a8506099945' + '?auto=format&fit=crop&w=1800&q=70';
+export const HERO_IMG = homeImage;
 const PHOTOS = {
   Standard: ['photo-1631049307264-da0ec9d70304', 'photo-1618773928121-c32242e63f39'],
   Deluxe: ['photo-1590490360182-c33d57733427', 'photo-1582719478250-c89cae4dc85b'],

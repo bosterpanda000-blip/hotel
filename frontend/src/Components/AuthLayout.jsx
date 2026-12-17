@@ -8,9 +8,10 @@ export default function AuthLayout({ title, subtitle, children, footer }) {
         <div className="auth-shade" />
         {/* SOHT on top, hotel name in the center, Lincoln at the bottom */}
         <div className="auth-brand">
-          <img className="brand-soht" src="/pic 1.jpeg" alt="School of Hospitality and Tourism" />
-          <b>Pearl Continental Hotel</b>
-          <img className="brand-lincoln" src="/pic 2.jpeg" alt="Lincoln University College" />
+           <h1 className='auth-left'>Pearl Continental Hotel</h1>
+          <img className="auth-logo logo-left" src="/pic 1.jpeg" alt="School of Hospitality and Tourism" />
+          
+          <img className="auth-logo logo-right" src="/pic 2.jpeg" alt="Lincoln University College" />
         </div>
         <p className="auth-quote">Every key on its hook, every room ready before the guest arrives.</p>
       </aside>

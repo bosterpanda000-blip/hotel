@@ -17,7 +17,7 @@ const fail = (m, status = 400) => Object.assign(new Error(m), { status });
 const h = fn => (q, s) => fn(q, s).catch(e => s.status(e.status || 500).json({ error: e.message }));
 
 /* ---------- models ---------- */
-const Charge = model('Charge', new Schema({
+ export const Charge = model('Charge', new Schema({
   reservation: { type: Schema.Types.ObjectId,
      ref: 'Reservation',
       required: true,

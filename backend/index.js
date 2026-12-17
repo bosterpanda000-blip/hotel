@@ -4,7 +4,9 @@ import cors from 'cors';
 import mongoose from 'mongoose';
 import { Room, Reservation } from './model.js';
 import authRouter, { requireAuth } from './auth.js';
-import hotelRouter from './hotel.js';
+import hotelRouter ,{Charge} from './hotel.js';
+
+
 import { MEAL_PLANS, TOURISM_PER_NIGHT, EXEMPT_NATIONALITY, r2, TAX, HOURLY, SERVICES, DEFAULT_IN, DEFAULT_OUT, dt, hourlyOf, stayCost } from './Pricing.js';
 
 const app = express();
@@ -109,14 +111,23 @@ app.get('/api/reservations/:id/bill', h(async (q, s) => {
   if (c.nights) lines.push({ label: `RM ${rm.rate.toLocaleString()} × ${c.nights} night${c.nights > 1 ? 's' : ''}`, amount: c.nightsAmount });
   if (c.extraHours) lines.push({ label: `RM ${c.hourly.toLocaleString()} × ${c.extraHours} extra hour${c.extraHours > 1 ? 's' : ''}`, amount: c.extraAmount });
   c.services.forEach(sv => lines.push({ label: sv.label + (sv.qty > 1 ? ` × ${sv.qty} days` : ''), amount: sv.amount }));
-  const tax = r2(c.subtotal * TAX);
- 
+
+  // folio postings (coke, minibar, laundry, payments...)
+  const posted = await Charge.find({ reservation: r._id }).sort({ date: 1, createdAt: 1 }).lean();
+  const extras = posted.filter(x => x.kind === 'charge');
+  const paid = posted.filter(x => x.kind === 'payment').reduce((a, x) => a + x.amount, 0);
+  extras.forEach(x => lines.push({ label: `${x.description} (${x.category})`, amount: x.amount }));
+
+  const subtotal = r2(c.subtotal + extras.reduce((a, x) => a + x.amount, 0));
+  const tax = r2(subtotal * TAX);
+  const total = r2(subtotal + tax + c.tourismTax);
+
   s.json({
     guest: r.guest, room: rm.no, type: rm.type, rate: rm.rate, hourlyRate: c.hourly,
     checkIn: `${r.checkIn} ${r.checkInTime}`, checkOut: `${r.checkOut} ${r.checkOutTime}`,
-    nights: c.nights, extraHours: c.extraHours, lines, subtotal: c.subtotal, tax,
+    nights: c.nights, extraHours: c.extraHours, lines, subtotal, tax,
     tourism: c.tourismTax ? { label: `Tourism tax (RM ${TOURISM_PER_NIGHT} × ${c.nights} night${c.nights > 1 ? 's' : ''})`, amount: c.tourismTax } : null,
-    total: r2(c.subtotal + tax + c.tourismTax)
+    total, payments: paid, balance: r2(total - paid)
   });
 }));
 
