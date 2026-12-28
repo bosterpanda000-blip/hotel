@@ -59,10 +59,12 @@ export default function App() {
   const timer = useRef();
 const [folioId, setFolioId] = useState('');   // guest chosen from Guest History
 const openFolio = id => { setFolioId(id); setView('folio'); };
+
+
   const [openMenu, setOpenMenu] = useState(null);
   const navRef = useRef(null);
 
-  // close the dropdown on an outside click or the Escape key
+  // close the dropdown on an outside tap or the Escape key
   useEffect(() => {
     const close = e => {
       if (e.type === 'keydown' ? e.key === 'Escape' : !navRef.current?.contains(e.target)) setOpenMenu(null);
@@ -71,7 +73,6 @@ const openFolio = id => { setFolioId(id); setView('folio'); };
     document.addEventListener('keydown', close);
     return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', close); };
   }, []);
-
 
   // show every table with headings as one card per row: copy each column heading onto its cells
   useEffect(() => {
@@ -136,9 +137,9 @@ const openFolio = id => { setFolioId(id); setView('folio'); };
         </div>
         <nav className="top-menu" ref={navRef}>
           {GROUPS.map(([label, items]) => (
-            <div key={label} className="menu">
+            <div key={label} className="menu" onMouseEnter={() => setOpenMenu(label)} onMouseLeave={() => setOpenMenu(null)}>
               <button className={'menu-title' + (items.some(([id]) => id === view) ? ' on' : '')} aria-expanded={openMenu === label}
-                onClick={() => setOpenMenu(openMenu === label ? null : label)}>{label} ▾</button>
+                onClick={() => setOpenMenu(label)}>{label} ▾</button>
               {openMenu === label && (
                 <div className="menu-list">
                   {items.map(([id, name]) => (

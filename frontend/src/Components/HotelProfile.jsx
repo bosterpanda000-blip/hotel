@@ -1,6 +1,15 @@
 import { HOTEL, ROOM_INFO, TARGET_GUESTS } from '../hotelData.js';
 import { HERO_IMG, Photo, money } from './ui.jsx';
 
+const FACILITY_PHOTOS = [
+  ['breakfast', 'Continental Breakfast', 'Pakistani and Continental breakfast served daily at Marco Polo.'],
+  ['gym', 'State-of-Art Gym', 'Cardio machines, free weights and resistance equipment, open early to late.'],
+  ['pool', 'Temperature Controlled Swimming Pool', 'Outdoor pool with lounge space, open daily for guests.'],
+  ['events', 'Wedding & Event', 'Indoor and outdoor spaces for banquets, receptions and ceremonies.'],
+  ['shuttle', 'Airport Shuttle', 'Complimentary transfer to Allama Iqbal International Airport, arranged at the front desk.'],
+  ['parking', 'Free Parking & Valet', 'Free private parking on site, with car rental and concierge in the lobby.']
+];
+
 export default function HotelProfile({ rooms, go }) {
   const types = Object.values(rooms.reduce((a, r) => {
     (a[r.type] ||= { type: r.type, count: 0, rate: r.rate }).count++;
@@ -43,10 +52,21 @@ export default function HotelProfile({ rooms, go }) {
           {TARGET_GUESTS.map(([g, d]) => <div className="row" key={g}><div><strong>{g}</strong><small>{d}</small></div></div>)}
         </section>
         <section className="panel">
-          <header><h2>Facilities</h2></header>
-          <ul className="plain-list">{HOTEL.facilities.map(f => <li key={f}>{f}</li>)}</ul>
+          <header><h2>More services</h2></header>
+          <ul className="plain-list">{HOTEL.facilities.filter(f => f !== 'Airport transfer').map(f => <li key={f}>{f}</li>)}</ul>
           <button className="btn" onClick={() => go('book')}>Make a booking</button>
         </section>
+      </div>
+
+      <h2 className="section-title">Facilities</h2>
+      <div className="facility-grid">
+        {FACILITY_PHOTOS.map(([img, title, text]) => (
+          <article className="facility-card" key={img}>
+            <img src={`/facilities/${img}.jpg`} alt={title} loading="lazy"
+              onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = `/${img}.jpg`; }} />
+            <div><h3>{title}</h3><p>{text}</p></div>
+          </article>
+        ))}
       </div>
     </>
   );
