@@ -82,7 +82,10 @@ const Reservation = model('Reservation', new Schema({
     lunch: { type: Boolean, default: false },
     dinner: { type: Boolean, default: false },
     airport: { type: Boolean, default: false },
-    laundry: { type: Boolean, default: false }
+    laundry: { type: Boolean, default: false },
+    pool: { type: Boolean, default: false },
+    spa: { type: Boolean, default: false },
+    lounge: { type: Boolean, default: false }
   },
 
 

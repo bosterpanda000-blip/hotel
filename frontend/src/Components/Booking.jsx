@@ -6,7 +6,21 @@ import { NATIONALITIES } from './Nationalities.js';
 
 const TAX = 0.16; // keep in sync with backend
 const SEARCH_KEYS = ['checkIn', 'checkOut', 'checkInTime', 'checkOutTime'];
-const BLANK_SERVICES = { breakfast: false, lunch: false, dinner: false, airport: false, laundry: false };
+const BLANK_SERVICES = { breakfast: false, lunch: false, dinner: false, airport: false, laundry: false, pool: false, spa: false, lounge: false };
+
+// Unsplash photo used for each extra service
+const SERVICE_PHOTOS = {
+  breakfast: '30809AYY3rg', lunch: 'hW7V3GV0U7s', dinner: 'hYkOoi7z9sA', airport: 'gwACoyKkJ1c',
+  laundry: 'Ow_GfqblrG8', pool: '_pPHgeHz1uk', spa: 'SMwCQZWayj0', lounge: 'i2acnhnKssQ'
+};
+// Order tried: your own /services/<name>.jpg, then the Unsplash photo, then the drawing
+const nextPhoto = (e, k) => {
+  const img = e.currentTarget;
+  const step = Number(img.dataset.step || 0);
+  img.dataset.step = step + 1;
+  if (step === 0 && SERVICE_PHOTOS[k]) img.src = `https://unsplash.com/photos/${SERVICE_PHOTOS[k]}/download?force=true&w=800`;
+  else if (step < 2) img.src = `/services/${k}.svg`;
+};
 
 export default function Booking({ reload, notify, go }) {
   const [form, setForm] = useState({
@@ -91,9 +105,12 @@ export default function Booking({ reload, notify, go }) {
           <fieldset className="span4 services">
             <legend>Extra services</legend>
             {Object.entries(pricing.services).map(([k, s]) => (
-              <label key={k} className="check">
-                <input type="checkbox" checked={form.services[k]} onChange={() => toggle(k)} />
-                {s.label} <small>{money(s.price)}{s.per === 'day' ? ' / day' : ''}</small>
+              <label key={k} className={'service-card' + (form.services[k] ? ' on' : '')}>
+                <img src={`/services/${k}.jpg`} alt={s.label} onError={e => nextPhoto(e, k)} />
+                <span className="service-info">
+                  <input type="checkbox" checked={!!form.services[k]} onChange={() => toggle(k)} />
+                  <span><b>{s.label}</b><small>{money(s.price)}{s.per === 'day' ? ' / day' : ' / stay'}</small></span>
+                </span>
               </label>
             ))}
           </fieldset>

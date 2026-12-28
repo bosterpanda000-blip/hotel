@@ -47,10 +47,6 @@ export default function Reservations({ reservations, reload, notify, openBill })
                   <td>{r.checkIn} → {r.checkOut} <small>({nightsBetween(r.checkIn, r.checkOut)} nights)</small></td>
                   <td><StatusChip status={r.status} /></td>
                   <td className="actions">
-
-                   </td>
-                  <td><StatusChip status={r.status} /></td>
-                  <td className="actions">
                     {r.status === 'Reserved' && <>
                       <button className="btn small" onClick={() => act(r, 'In-house', `${r.guest} checked in`)}>Check in</button>
                       <button className="btn small danger" onClick={() => act(r, 'Cancelled', 'Booking cancelled')}>Cancel</button>

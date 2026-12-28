@@ -21,7 +21,10 @@ export const SERVICES = {
   lunch: { label: 'Lunch', price: 35, per: 'day' },
   dinner: { label: 'Dinner', price: 45, per: 'day' },
   airport: { label: 'Airport pick & drop', price: 70, per: 'stay' },
-  laundry: { label: 'Laundry service', price: 20, per: 'stay' }
+  laundry: { label: 'Laundry service', price: 20, per: 'stay' },
+  pool: { label: 'Infinity pool', price: 30, per: 'day' },
+  spa: { label: 'Spa & wellness', price: 120, per: 'stay' },
+  lounge: { label: 'Sunset lounge', price: 60, per: 'stay' }
 };
 
 // Meal plans: price is per room, per day (added to the bill).

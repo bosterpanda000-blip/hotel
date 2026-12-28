@@ -123,7 +123,7 @@ app.get('/api/reservations/:id/bill', h(async (q, s) => {
   const total = r2(subtotal + tax + c.tourismTax);
 
   s.json({
-    guest: r.guest, room: rm.no, type: rm.type, rate: rm.rate, hourlyRate: c.hourly,
+    guest: r.guest, services: r.services, mealPlan: r.mealPlan, room: rm.no, type: rm.type, rate: rm.rate, hourlyRate: c.hourly,
     checkIn: `${r.checkIn} ${r.checkInTime}`, checkOut: `${r.checkOut} ${r.checkOutTime}`,
     nights: c.nights, extraHours: c.extraHours, lines, subtotal, tax,
     tourism: c.tourismTax ? { label: `Tourism tax (RM ${TOURISM_PER_NIGHT} × ${c.nights} night${c.nights > 1 ? 's' : ''})`, amount: c.tourismTax } : null,
@@ -137,7 +137,7 @@ app.get('/api/reservations/:id/bill', h(async (q, s) => {
    if (!r) throw fail('Reservation not found', 404);
   if (['Checked-out', 'Cancelled'].includes(r.status)) throw fail('This bill is closed.');
    const incoming = q.body.services || {};
-  const services = {};   for (const k of ['breakfast', 'lunch', 'dinner', 'airport', 'laundry']) services[k] = !!incoming[k];   r.services = services;
+  const services = {};   for (const k of Object.keys(SERVICES)) services[k] = !!incoming[k];   r.services = services;
   r.markModified('services');                 // required if services is Schema.Types.Mixed
 
   if (q.body.mealPlan && MEAL_PLANS[q.body.mealPlan]) r.mealPlan = q.body.mealPlan;

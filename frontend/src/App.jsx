@@ -59,7 +59,35 @@ export default function App() {
   const timer = useRef();
 const [folioId, setFolioId] = useState('');   // guest chosen from Guest History
 const openFolio = id => { setFolioId(id); setView('folio'); };
+  const [openMenu, setOpenMenu] = useState(null);
+  const navRef = useRef(null);
 
+  // close the dropdown on an outside click or the Escape key
+  useEffect(() => {
+    const close = e => {
+      if (e.type === 'keydown' ? e.key === 'Escape' : !navRef.current?.contains(e.target)) setOpenMenu(null);
+    };
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', close);
+    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', close); };
+  }, []);
+
+
+  // show every table with headings as one card per row: copy each column heading onto its cells
+  useEffect(() => {
+    const label = () => document.querySelectorAll('.main table').forEach(table => {
+      const heads = [...table.querySelectorAll('thead th')].map(th => th.textContent);
+      if (!heads.length) return;
+      table.classList.add('cards');
+      table.querySelectorAll('tbody tr').forEach(tr => [...tr.cells].forEach((td, i) => {
+        if (td.colSpan === 1) td.dataset.label = heads[i] || '';
+      }));
+    });
+    label();
+    const watcher = new MutationObserver(label);
+    watcher.observe(document.body, { childList: true, subtree: true });
+    return () => watcher.disconnect();
+  }, []);
 
   const reload = useCallback(async () => {
     try {
@@ -100,33 +128,32 @@ const openFolio = id => { setFolioId(id); setView('folio'); };
 
 
   return (
-    <div className="shell">
-      <aside className="side">
-        {/* SOHT on top, hotel name in the center, Lincoln at the bottom */}
-        <div className="brand">
-          <img className="brand-soht" src="/pic 1.jpeg" alt="School of Hospitality and Tourism" />
-          <div className="brand-name">
-            <b>Pearl Continental Hotel</b>
-            <small>Front desk</small>
-          </div>
-          <img className="brand-lincoln" src="/pic 2.jpeg" alt="Lincoln University College" />
+    <div className="shell-top">
+      <header className="topbar">
+        <div className="top-brand">
+          <span aria-label="5 star hotel">★★★★★</span>
+          <b>Pearl Continental</b>
         </div>
-        <nav>
+        <nav className="top-menu" ref={navRef}>
           {GROUPS.map(([label, items]) => (
-            <div key={label} style={{ display: 'contents' }}>
-              <span className="nav-label">{label}</span>
-              {items.map(([id, name]) => (
-                <button key={id} className={view === id ? 'on' : ''} onClick={() =>  { if (id !== 'folio') setFolioId('');setView(id)}}>{name}</button>
-              ))}
+            <div key={label} className="menu">
+              <button className={'menu-title' + (items.some(([id]) => id === view) ? ' on' : '')} aria-expanded={openMenu === label}
+                onClick={() => setOpenMenu(openMenu === label ? null : label)}>{label} ▾</button>
+              {openMenu === label && (
+                <div className="menu-list">
+                  {items.map(([id, name]) => (
+                    <button key={id} className={view === id ? 'on' : ''} onClick={() => { if (id !== 'folio') setFolioId(''); setView(id); setOpenMenu(null); }}>{name}</button>
+                  ))}
+                </div>
+              )}
             </div>
           ))}
         </nav>
-        <div className="side-user">
-          <b>{user.name}</b>
-          <small>{user.role}</small>
-          <button className="link" onClick={signout}>Sign out</button>
+        <div className="top-user">
+          <span><b>{user.name}</b><small>{user.role}</small></span>
+          <button onClick={signout}>Sign out</button>
         </div>
-      </aside>
+      </header>
 
       <main className="main">
         {offline && (
